@@ -57,7 +57,7 @@ export default function ProductManager({
             </h1>
           )}
           <p className="mt-3 max-w-xl text-[15px] text-mang-brown-mid">
-            Add a product, then open it to change the name, price, or photo. Publish when it should appear on the shop. Delete takes that item off the shop.
+            Items marked “Not on the website” are drafts. Open one and choose Save to the website for it to show on the live shop.
           </p>
         </div>
         <Link
@@ -113,7 +113,7 @@ export default function ProductManager({
                 <p className="font-bold text-mang-brown">{product.name}</p>
                 <p className="mt-1 text-[13px] text-mang-brown-mid">
                   {categoryLabels[product.category]} · ${product.price.toFixed(2)}
-                  {product.status === "published" ? " · Published" : " · Draft"}
+                  {product.status === "published" ? " · On the website" : " · Not on the website"}
                   {available ? "" : " · Sold out"}
                 </p>
               </div>

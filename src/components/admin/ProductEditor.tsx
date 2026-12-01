@@ -37,6 +37,9 @@ export default function ProductEditor({
         <h1 className="mt-2 font-display text-[44px] leading-none tracking-wide">
           {product?.name ?? "Add to the shop"}
         </h1>
+        <p className="mt-3 max-w-xl text-[15px] text-mang-brown-mid">
+          The live shop only shows items saved to the website. A draft stays in this admin and does not appear on the site.
+        </p>
       </div>
 
       {product ? <input type="hidden" name="existingId" value={product.id} /> : null}
@@ -211,20 +214,20 @@ export default function ProductEditor({
         <button
           type="submit"
           name="intent"
-          value="draft"
+          value="publish"
           disabled={pending}
           className="border border-mang-brown bg-mang-orange-bright px-4 py-3 text-[12px] font-extrabold uppercase tracking-[0.16em] disabled:opacity-60"
         >
-          {pending ? "Saving…" : "Save draft"}
+          {pending ? "Saving…" : "Save to the website"}
         </button>
         <button
           type="submit"
           name="intent"
-          value="publish"
+          value="draft"
           disabled={pending}
           className="border border-mang-brown px-4 py-3 text-[12px] font-extrabold uppercase tracking-[0.16em] disabled:opacity-60"
         >
-          Publish
+          Save draft only
         </button>
         {product ? (
           <Link

@@ -19,9 +19,9 @@ export default async function EditProductPage({
   const product = await getAdminProduct(id);
   if (!product) notFound();
   const notice = query.published
-    ? "Published. The website now shows this version."
+    ? "Saved to the website. The live shop now shows this version."
     : query.saved
-      ? "Draft saved. The website stays the same until you publish."
+      ? "Draft saved. The live shop stays the same until you save it to the website."
       : undefined;
   return <ProductEditor product={product} notice={notice} />;
 }

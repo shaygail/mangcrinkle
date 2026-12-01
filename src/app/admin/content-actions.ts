@@ -69,7 +69,10 @@ export async function saveProductAction(
   const fullDescription = String(formData.get("fullDescription") ?? "").trim();
   const price = Number(formData.get("price"));
   const category = String(formData.get("category") ?? "");
-  const requestedId = slugify(String(formData.get("productId") ?? (existingId || name)));
+  // The link field is always submitted. A blank value must fall through to the
+  // current item, then the name. `??` does not do that for "".
+  const linkId = slugify(String(formData.get("productId") ?? ""));
+  const requestedId = linkId || slugify(existingId) || slugify(name);
 
   if (name.length < 2) return { error: "Add a product name." };
   if (!description) return { error: "Add a short description." };
@@ -168,11 +171,21 @@ export async function saveProductAction(
     do_publish: intent === "publish",
   });
   if (error) {
+    console.error("save_variant_draft failed", error.message);
     if (error.message.includes("revision conflict")) {
       return { error: "Someone else saved this. Reload the page, then try again." };
     }
     if (error.message.includes("not authorised")) {
       return { error: "You do not have permission to edit the shop." };
+    }
+    if (
+      error.message.includes("duplicate key") ||
+      error.message.includes("missing variant")
+    ) {
+      return { error: "That name or link is already used. Change it and try again." };
+    }
+    if (error.message.includes("not-null") && error.message.includes("product_id")) {
+      return { error: "The shop categories are missing, so this item couldn’t be saved." };
     }
     return { error: "Couldn’t save that change. Please try again." };
   }
