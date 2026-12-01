@@ -55,6 +55,109 @@ function categorySlugFor(category: string): string {
   return "crinkle-classic";
 }
 
+type SessionClient = Awaited<ReturnType<typeof createSessionClient>>;
+
+type PublishableVariant = {
+  sku: string;
+  displayName: string;
+  priceCents: number;
+  available: boolean;
+  storefrontCategory: string;
+};
+
+/** Copy the saved draft onto the columns the public shop view reads. */
+async function publishProductLine(
+  supabase: SessionClient,
+  sku: string,
+  variants: PublishableVariant[]
+): Promise<string | null> {
+  for (const variant of variants) {
+    const { error } = await supabase
+      .from("product_variants")
+      .update({
+        status: "published",
+        published_price_cents: variant.priceCents,
+        published_available: variant.available,
+        published_display_name: variant.displayName,
+        storefront_category: variant.storefrontCategory,
+      })
+      .eq("sku", variant.sku)
+      .neq("status", "archived");
+    if (error) return error.message;
+  }
+
+  const owner = await supabase
+    .from("product_variants")
+    .select("product_id")
+    .eq("sku", sku)
+    .neq("status", "archived")
+    .maybeSingle();
+  if (owner.error) return owner.error.message;
+  if (!owner.data?.product_id) return "missing product";
+
+  const product = await supabase
+    .from("products")
+    .select(
+      "id, name, short_description, full_description, ingredients, allergens, badge, image_url, featured, show_in_box_builder, allows_mixed_flavours"
+    )
+    .eq("id", owner.data.product_id)
+    .maybeSingle();
+  if (product.error) return product.error.message;
+  if (!product.data) return "missing product";
+
+  const row = product.data;
+  const { error } = await supabase
+    .from("products")
+    .update({
+      status: "published",
+      has_unpublished_changes: false,
+      published_at: new Date().toISOString(),
+      published_payload: {
+        name: row.name,
+        shortDescription: row.short_description,
+        fullDescription: row.full_description,
+        ingredients: row.ingredients,
+        allergens: row.allergens,
+        badge: row.badge,
+        image: row.image_url,
+        featured: row.featured,
+        showInBoxBuilder: row.show_in_box_builder,
+        allowsMixedFlavours: row.allows_mixed_flavours,
+      },
+    })
+    .eq("id", row.id);
+  return error?.message ?? null;
+}
+
+async function publishProductImageDocs(
+  supabase: SessionClient,
+  skus: string[]
+): Promise<string | null> {
+  if (skus.length === 0) return null;
+  const { data, error } = await supabase
+    .from("website_content")
+    .select("key, draft_payload")
+    .in(
+      "key",
+      skus.map((item) => `product_image:${item}`)
+    );
+  if (error) return error.message;
+  for (const row of data ?? []) {
+    if (!row.draft_payload || typeof row.draft_payload !== "object") continue;
+    const { error: updateError } = await supabase
+      .from("website_content")
+      .update({
+        published_payload: row.draft_payload,
+        status: "published",
+        has_unpublished_changes: false,
+        published_at: new Date().toISOString(),
+      })
+      .eq("key", row.key);
+    if (updateError) return updateError.message;
+  }
+  return null;
+}
+
 export async function saveProductAction(
   _prev: EditorState,
   formData: FormData
@@ -190,6 +293,14 @@ export async function saveProductAction(
     return { error: "Couldn’t save that change. Please try again." };
   }
 
+  if (intent === "publish") {
+    const publishError = await publishProductLine(supabase, requestedId, variants);
+    if (publishError) {
+      console.error("publish product failed", publishError);
+      return { error: "The draft saved, but it didn’t reach the shop. Try Save to the website again." };
+    }
+  }
+
   const imageKey = `product_image:${requestedId}`;
   const existingImage = await getDraftWebsite(imageKey);
   if (image || existingImage) {
@@ -200,12 +311,90 @@ export async function saveProductAction(
       do_publish: intent === "publish",
     });
     if (imageError.error) {
-      return { error: "The item saved, but the photo didn’t. Try uploading it again." };
+      if (intent === "publish") refreshSite(requestedId);
+      return {
+        error:
+          intent === "publish"
+            ? "The item is on the website, but the photo didn’t publish. Try uploading it again."
+            : "The item saved, but the photo didn’t. Try uploading it again.",
+      };
+    }
+  }
+
+  if (intent === "publish") {
+    const imagePublishError = await publishProductImageDocs(
+      supabase,
+      variants.map((variant) => variant.sku)
+    );
+    if (imagePublishError) {
+      console.error("publish product images failed", imagePublishError);
+      refreshSite(requestedId);
+      return {
+        error: "The item is on the website, but a photo didn’t publish. Save it to the website again.",
+      };
     }
   }
 
   refreshSite(requestedId);
   redirect(`/admin/products/${requestedId}?${intent === "publish" ? "published=1" : "saved=1"}`);
+}
+
+export async function publishAllProductsAction(): Promise<void> {
+  const session = await getCmsSession();
+  if (!session) redirect("/admin/login");
+
+  const supabase = await createSessionClient();
+  const { data, error } = await supabase
+    .from("products")
+    .select(
+      "id, product_variants(sku, display_name, price_cents, available, storefront_category, status)"
+    )
+    .neq("status", "archived");
+  if (error || !data) {
+    console.error("publish all failed", error?.message);
+    redirect("/admin/products?error=publish");
+  }
+
+  const publishedSkus: string[] = [];
+  for (const product of data) {
+    const related = product.product_variants;
+    const stored = Array.isArray(related) ? related : related ? [related] : [];
+    const variants = stored.filter(
+      (variant) =>
+        variant.status !== "archived" &&
+        Boolean(variant.sku) &&
+        Boolean(variant.display_name?.trim()) &&
+        variant.price_cents != null &&
+        Boolean(variant.storefront_category)
+    );
+    if (variants.length === 0) continue;
+    const publishError = await publishProductLine(
+      supabase,
+      variants[0].sku,
+      variants.map((variant) => ({
+        sku: variant.sku,
+        displayName: variant.display_name,
+        priceCents: variant.price_cents,
+        available: variant.available,
+        storefrontCategory: variant.storefront_category,
+      }))
+    );
+    if (publishError) {
+      console.error("publish all failed", publishError);
+      redirect("/admin/products?error=publish");
+    }
+    publishedSkus.push(...variants.map((variant) => variant.sku));
+  }
+
+  const imageError = await publishProductImageDocs(supabase, publishedSkus);
+  if (imageError) {
+    console.error("publish all images failed", imageError);
+    refreshSite();
+    redirect("/admin/products?error=publish");
+  }
+
+  refreshSite();
+  redirect("/admin/products?published=1");
 }
 
 export async function saveWebsiteAction(

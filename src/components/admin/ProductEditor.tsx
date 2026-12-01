@@ -38,7 +38,7 @@ export default function ProductEditor({
           {product?.name ?? "Add to the shop"}
         </h1>
         <p className="mt-3 max-w-xl text-[15px] text-mang-brown-mid">
-          The live shop only shows items saved to the website. A draft stays in this admin and does not appear on the site.
+          The live shop only shows items saved to the website. Save to the website publishes this item and its pack sizes. A draft stays in this admin.
         </p>
       </div>
 

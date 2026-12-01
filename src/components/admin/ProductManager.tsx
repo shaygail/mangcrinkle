@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { deleteProductAction } from "@/app/admin/content-actions";
+import { deleteProductAction, publishAllProductsAction } from "@/app/admin/content-actions";
 import ConfirmSubmit from "@/components/admin/ConfirmSubmit";
 import type { Product } from "@/types";
 
@@ -57,15 +57,25 @@ export default function ProductManager({
             </h1>
           )}
           <p className="mt-3 max-w-xl text-[15px] text-mang-brown-mid">
-            Items marked “Not on the website” are drafts. Open one and choose Save to the website for it to show on the live shop.
+            The shop only lists items marked “On the website”. Drafts stay here until you save them to the website.
           </p>
         </div>
-        <Link
-          href="/admin/products/new"
-          className="inline-flex border border-mang-brown bg-mang-orange-bright px-4 py-3 text-[12px] font-extrabold uppercase tracking-[0.16em] text-mang-brown"
-        >
-          Add product
-        </Link>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <form action={publishAllProductsAction}>
+            <ConfirmSubmit
+              message="Put every saved product on the live shop? Customers will see the current versions."
+              className="inline-flex border border-mang-brown bg-mang-orange-bright px-4 py-3 text-[12px] font-extrabold uppercase tracking-[0.16em] text-mang-brown"
+            >
+              Show all on the website
+            </ConfirmSubmit>
+          </form>
+          <Link
+            href="/admin/products/new"
+            className="inline-flex border border-mang-brown px-4 py-3 text-[12px] font-extrabold uppercase tracking-[0.16em] text-mang-brown"
+          >
+            Add product
+          </Link>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">
