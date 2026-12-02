@@ -84,6 +84,7 @@ body {
 /* ── 3D Push Buttons ── */
 .push-btn {
   position: relative;
+  isolation: isolate;
   display: inline-block;
   width: fit-content;
   max-width: 100%;
@@ -173,7 +174,7 @@ body {
 }
 
 .push-btn--outline-dark .push-btn__surface {
-  background: transparent;
+  background: #fffaf0;
   color: #3d2418;
   box-shadow: inset 0 0 0 2px #3d2418;
 }
