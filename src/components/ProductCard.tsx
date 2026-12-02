@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Product } from "@/types";
 import { isConfigurablePack, isDrink } from "@/lib/cart";
 import { flavourSwatch, getProductPlaceholder } from "@/lib/images";
+import { shopProductNote } from "@/data/products";
 import ProductImage from "@/components/ProductImage";
 import Button from "@/components/Button";
 
@@ -26,6 +27,7 @@ export default function ProductCard({
   const temporaryDrink = resolvedImage.includes("/placeholders/iced-");
   const swatch = resolvedImage.endsWith(".svg") ? flavourSwatch(product) : null;
   const soldOut = product.available === false;
+  const note = shopProductNote(product);
   const productHref = configurablePack
     ? `/shop/build/${product.id}`
     : `/shop/${product.id}`;
@@ -119,6 +121,11 @@ export default function ProductCard({
             <p className="text-xs text-mang-brown-mid leading-4 line-clamp-2">
               {product.description}
             </p>
+            {note ? (
+              <p className="text-[11px] font-extrabold uppercase tracking-wide text-mang-brown">
+                {note}
+              </p>
+            ) : null}
           </div>
         ) : (
           <>
@@ -157,6 +164,11 @@ export default function ProductCard({
                 {product.description}
               </p>
             )}
+            {note ? (
+              <p className="text-[11px] font-extrabold uppercase tracking-wide text-mang-brown">
+                {note}
+              </p>
+            ) : null}
           </>
         )}
 

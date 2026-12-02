@@ -12,6 +12,7 @@ const categories = [
   "crinkle-signature",
   "crinkle-pack",
   "lava",
+  "limited",
   "hot-drink",
   "iced-drink",
 ] as const;
@@ -105,6 +106,7 @@ export function mapPublishedRow(row: PublishedRow): Product | null {
     mixedFlavours: row.allows_mixed_flavours === true,
     ingredients: payload.ingredients ?? "",
     allergens: payload.allergens ?? "",
+    lineSlug: row.product_slug,
     status: "published",
   };
 }

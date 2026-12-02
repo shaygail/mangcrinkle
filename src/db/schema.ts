@@ -22,6 +22,7 @@ export const productCategories = [
   "crinkle-signature",
   "crinkle-pack",
   "lava",
+  "limited",
   "hot-drink",
   "iced-drink",
 ] as const;

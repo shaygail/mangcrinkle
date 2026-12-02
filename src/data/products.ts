@@ -154,6 +154,15 @@ export const fallbackProducts: Product[] = [
     category: "lava",
   },
   {
+    id: "lava-mango",
+    name: "Mango Summer Fling — Mango Lava",
+    description: "Golden crinkle with a luscious mango lava centre. A limited drop.",
+    price: 9.5,
+    image: lavaChocoImg,
+    category: "lava",
+    badge: "Limited",
+  },
+  {
     id: "lava-choco",
     name: "Lava Chocolate",
     description:
@@ -401,65 +410,155 @@ export function getProductById(
 
 export type ShopFilter =
   | "all"
-  | "crinkles"
-  | "packs"
-  | "lava"
-  | "iced-drinks";
+  | "og-favourites"
+  | "crunch-with-benefits"
+  | "love-at-first-ooze"
+  | "better-by-the-box"
+  | "here-for-a-good-time"
+  | "sip-happens";
+
+export type ShopSectionId = Exclude<ShopFilter, "all">;
+
+/** Shown on every drink, including ones that stay on the shop between events. */
+export const EVENT_DRINK_NOTE = "Only available during events";
+
+const legacyShopFilters: Record<string, ShopFilter> = {
+  packs: "better-by-the-box",
+  lava: "love-at-first-ooze",
+  "iced-drinks": "sip-happens",
+  "hot-drinks": "sip-happens",
+};
+
+export function resolveShopFilter(value: string | undefined): ShopFilter {
+  if (!value || value === "all") return "all";
+  if (shopFilters.some((filter) => filter.id === value)) return value as ShopFilter;
+  return legacyShopFilters[value] ?? "all";
+}
 
 export const shopFilters: { id: ShopFilter; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "crinkles", label: "Crinkles" },
-  { id: "packs", label: "Packs" },
-  { id: "lava", label: "Lava Crinkles" },
-  { id: "iced-drinks", label: "Iced Drinks" },
+  { id: "og-favourites", label: "The OG Favourites" },
+  { id: "crunch-with-benefits", label: "Crunch With Benefits" },
+  { id: "love-at-first-ooze", label: "Love at First Ooze" },
+  { id: "better-by-the-box", label: "Better by the Box" },
+  { id: "here-for-a-good-time", label: "Here for a Good Time" },
+  { id: "sip-happens", label: "Sip Happens" },
 ];
 
-export const shopSections = [
+export const shopSections: {
+  id: ShopSectionId;
+  title: string;
+  subtitle: string;
+  filter: ShopFilter;
+}[] = [
   {
-    id: "crinkles",
-    title: "Crinkles",
-    subtitle: "Handcrafted Filipino-inspired crinkles, soft-centred and fudgy.",
-    filter: "crinkles" as ShopFilter,
-    categories: ["crinkle-standard", "crinkle-premium", "crinkle-signature"],
+    id: "og-favourites",
+    title: "The OG Favourites",
+    subtitle: "Classic crinkles. Soft-centred, fudgy, and dusted in powdered sugar.",
+    filter: "og-favourites",
   },
   {
-    id: "packs",
-    title: "Crinkle Packs",
-    subtitle: "One flavour per box. The price on the card is the pack price.",
-    filter: "packs" as ShopFilter,
-    categories: ["crinkle-pack"],
+    id: "crunch-with-benefits",
+    title: "Crunch With Benefits",
+    subtitle: "Crinkle crunch. Bold flavours with a little extra on top.",
+    filter: "crunch-with-benefits",
   },
   {
-    id: "lava",
-    title: "Lava Crinkles",
-    subtitle: "Rich, gooey and made to melt.",
-    filter: "lava" as ShopFilter,
-    categories: ["lava"],
+    id: "love-at-first-ooze",
+    title: "Love at First Ooze",
+    subtitle: "Lava crinkles. Rich, gooey, and made to melt.",
+    filter: "love-at-first-ooze",
   },
   {
-    id: "iced-drinks",
-    title: "Iced Drinks",
-    subtitle: "12oz. Whole milk included. Alternative milk is +$1.00 in your box.",
-    filter: "iced-drinks" as ShopFilter,
-    categories: ["iced-drink"],
+    id: "better-by-the-box",
+    title: "Better by the Box",
+    subtitle: "Crinkle packs. Mix, match, and share.",
+    filter: "better-by-the-box",
+  },
+  {
+    id: "here-for-a-good-time",
+    title: "Here for a Good Time",
+    subtitle: "Limited drops, like Mango Lava. Here now, gone when they're gone.",
+    filter: "here-for-a-good-time",
+  },
+  {
+    id: "sip-happens",
+    title: "Sip Happens",
+    subtitle: EVENT_DRINK_NOTE,
+    filter: "sip-happens",
   },
 ];
+
+export function shopSectionIdFor(product: Product): ShopSectionId {
+  const name = product.name.toLowerCase();
+  const badge = (product.badge ?? "").toLowerCase();
+  const line = (product.lineSlug ?? product.categorySlug ?? "").toLowerCase();
+  const namedCrunch = /\bcrunch\b/.test(name);
+
+  if (
+    product.category === "hot-drink" ||
+    product.category === "iced-drink" ||
+    line === "drinks"
+  ) {
+    return "sip-happens";
+  }
+
+  if (
+    product.category === "limited" ||
+    /\bmango\b/.test(name) ||
+    /\blimited\b/.test(name) ||
+    /\blimited\b/.test(badge)
+  ) {
+    return "here-for-a-good-time";
+  }
+
+  if (
+    product.category === "crinkle-pack" ||
+    ((product.packSize ?? 0) > 1 && product.category !== "lava") ||
+    (/\bpacks?\b/.test(name) && product.category !== "lava")
+  ) {
+    return "better-by-the-box";
+  }
+
+  if (
+    product.category === "lava" ||
+    line === "lava-crinkles" ||
+    /\blava\b/.test(name)
+  ) {
+    return "love-at-first-ooze";
+  }
+
+  const onClassicLine = line === "crinkle-classic";
+  const onCrunchLine =
+    line === "crunch-creation" ||
+    product.category === "crinkle-premium" ||
+    product.category === "crinkle-signature";
+
+  if (namedCrunch || (onCrunchLine && !onClassicLine)) {
+    return "crunch-with-benefits";
+  }
+
+  return "og-favourites";
+}
+
+export function shopProductNote(product: Product): string | undefined {
+  if (shopSectionIdFor(product) === "sip-happens") return EVENT_DRINK_NOTE;
+  return product.note;
+}
 
 export function getProductsForFilter(
   products: Product[],
   filter: ShopFilter
 ): Product[] {
   if (filter === "all") return products;
-  const section = shopSections.find((s) => s.filter === filter);
-  if (!section) return [];
-  return products.filter((p) => section.categories.includes(p.category));
+  return products.filter((product) => shopSectionIdFor(product) === filter);
 }
 
 export function getProductsForSection(
   products: Product[],
-  categories: string[]
+  sectionId: string
 ): Product[] {
-  return products.filter((p) => categories.includes(p.category));
+  return products.filter((product) => shopSectionIdFor(product) === sectionId);
 }
 
 const BEST_SELLER_IDS = [

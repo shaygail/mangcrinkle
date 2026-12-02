@@ -19,6 +19,8 @@ const CATEGORIES = [
   "crinkle-signature",
   "crinkle-pack",
   "lava",
+  "limited",
+  "hot-drink",
   "iced-drink",
 ] as const;
 
@@ -50,7 +52,7 @@ function slugify(value: string): string {
 
 function categorySlugFor(category: string): string {
   if (category === "iced-drink" || category === "hot-drink") return "drinks";
-  if (category === "lava") return "lava-crinkles";
+  if (category === "limited" || category === "lava") return "lava-crinkles";
   if (category === "crinkle-premium" || category === "crinkle-signature") return "crunch-creation";
   return "crinkle-classic";
 }

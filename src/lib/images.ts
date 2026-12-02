@@ -13,6 +13,7 @@ export function getProductPlaceholder(product: Product): string {
   switch (product.category) {
     case "crinkle-pack":
       return PLACEHOLDERS.pack;
+    case "limited":
     case "lava":
       return product.id.includes("ube")
         ? "/images/lava/ube.jpeg"

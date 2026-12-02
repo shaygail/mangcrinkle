@@ -10,6 +10,7 @@ export interface Product {
     | "crinkle-signature"
     | "crinkle-pack"
     | "lava"
+    | "limited"
     | "hot-drink"
     | "iced-drink";
   tier?: string;

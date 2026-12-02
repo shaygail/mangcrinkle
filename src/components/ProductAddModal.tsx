@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { MilkType, Product } from "@/types";
 import { ALT_MILK_PRICE, isDrink, milkOptions } from "@/lib/cart";
+import { shopProductNote } from "@/data/products";
 import { getProductPlaceholder } from "@/lib/images";
 import { useCart } from "@/context/CartContext";
 import ProductImage from "@/components/ProductImage";
@@ -21,6 +22,7 @@ export default function ProductAddModal({
 }: ProductAddModalProps) {
   const { addItem } = useCart();
   const drink = isDrink(product);
+  const note = shopProductNote(product);
   const [quantity, setQuantity] = useState(1);
   const [milk, setMilk] = useState<MilkType>("whole");
 
@@ -84,6 +86,11 @@ export default function ProductAddModal({
             >
               {product.name}
             </h2>
+            {note ? (
+              <p className="mt-1 text-[11px] font-extrabold uppercase tracking-wide text-mang-brown">
+                {note}
+              </p>
+            ) : null}
           </div>
           <button
             type="button"

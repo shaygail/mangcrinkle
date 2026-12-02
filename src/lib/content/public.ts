@@ -3,6 +3,7 @@ import {
   fallbackOrderSteps,
   fallbackTestimonials,
 } from "@/data/homepage";
+import { fallbackProducts } from "@/data/products";
 import { fallbackShopPage } from "@/data/shop-page";
 import { fallbackStorefrontCopy } from "@/data/storefront-copy";
 import { fallbackStoreOutlet } from "@/data/store-outlet";
@@ -15,6 +16,7 @@ import {
   getPublishedShopPage,
   getPublishedTestimonials,
 } from "@/lib/supabase/catalog";
+import { isSupabaseConfigured } from "@/lib/supabase/clients";
 
 /** Published CMS rows can be blank. Keep the live copy until a field is actually filled in. */
 function fillFromFallback<T extends object>(value: T | null, fallback: T): T {
@@ -34,31 +36,38 @@ function fillFromFallback<T extends object>(value: T | null, fallback: T): T {
 }
 
 export async function getProducts() {
+  if (!isSupabaseConfigured()) return fallbackProducts;
   return getPublishedProducts();
 }
 
 export async function getHomepage() {
+  if (!isSupabaseConfigured()) return fallbackHomepage;
   return fillFromFallback(await getPublishedHomepage(), fallbackHomepage);
 }
 
 export async function getShopPage() {
+  if (!isSupabaseConfigured()) return fallbackShopPage;
   return fillFromFallback(await getPublishedShopPage(), fallbackShopPage);
 }
 
 export async function getStorefrontCopy() {
+  if (!isSupabaseConfigured()) return fallbackStorefrontCopy;
   return fillFromFallback(await getPublishedCopy(), fallbackStorefrontCopy);
 }
 
 export async function getStoreOutlet() {
+  if (!isSupabaseConfigured()) return fallbackStoreOutlet;
   return fillFromFallback(await getPublishedOutlet(), fallbackStoreOutlet);
 }
 
 export async function getTestimonials() {
+  if (!isSupabaseConfigured()) return fallbackTestimonials;
   const published = await getPublishedTestimonials();
   return published && published.length > 0 ? published : fallbackTestimonials;
 }
 
 export async function getOrderSteps() {
+  if (!isSupabaseConfigured()) return fallbackOrderSteps;
   const published = await getPublishedOrderSteps();
   return published && published.length > 0 ? published : fallbackOrderSteps;
 }

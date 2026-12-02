@@ -7,12 +7,14 @@ import ConfirmSubmit from "@/components/admin/ConfirmSubmit";
 import type { Product } from "@/types";
 
 const categories: { id: Product["category"]; label: string }[] = [
-  { id: "crinkle-standard", label: "Standard crinkle" },
-  { id: "crinkle-premium", label: "Premium crinkle" },
-  { id: "crinkle-signature", label: "Signature crinkle" },
-  { id: "crinkle-pack", label: "Crinkle pack" },
-  { id: "lava", label: "Lava crinkle" },
-  { id: "iced-drink", label: "Iced drink" },
+  { id: "crinkle-standard", label: "The OG Favourites — Classic crinkle" },
+  { id: "crinkle-premium", label: "Crunch With Benefits — Crinkle crunch" },
+  { id: "crinkle-signature", label: "Crunch With Benefits — Signature crunch" },
+  { id: "crinkle-pack", label: "Better by the Box — Crinkle pack" },
+  { id: "lava", label: "Love at First Ooze — Lava crinkle" },
+  { id: "limited", label: "Here for a Good Time — Limited" },
+  { id: "iced-drink", label: "Sip Happens — Drink" },
+  { id: "hot-drink", label: "Sip Happens — Hot drink" },
 ];
 
 const initial: EditorState = {};

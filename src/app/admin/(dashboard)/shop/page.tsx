@@ -1,7 +1,7 @@
 import ShopEditor from "@/components/admin/ShopEditor";
-import { fallbackShopPage } from "@/data/shop-page";
+import { shopSections } from "@/data/products";
+import { fallbackShopPage, type ShopPageContent } from "@/data/shop-page";
 import { getDraftWebsite } from "@/lib/supabase/catalog";
-import type { ShopPageContent } from "@/data/shop-page";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +16,17 @@ export default async function AdminShopPage({
   };
   const shopRow = await getDraftWebsite("shop_page");
   const shopPage = (shopRow?.draft_payload as ShopPageContent | undefined) ?? fallbackShopPage;
+  const savedSections = new Map(
+    (shopPage.sections ?? []).map((section) => [section.sectionKey, section])
+  );
+  const sections = shopSections.map((section) => {
+    const saved = savedSections.get(section.id);
+    return {
+      sectionKey: section.id,
+      title: saved?.title || section.title,
+      subtitle: saved?.subtitle || section.subtitle,
+    };
+  });
   const notice = query.published
     ? "Shop published."
     : query.saved
@@ -28,7 +39,7 @@ export default async function AdminShopPage({
       revision={shopRow?.revision ?? 0}
       shopPage={{
         ...shopPage,
-        sections: (shopPage.sections ?? []).filter((section) => section.sectionKey !== "hot-drinks"),
+        sections,
       }}
     />
   );

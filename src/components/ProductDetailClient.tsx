@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
 import { useProducts } from "@/context/ProductsContext";
 import { useCart } from "@/context/CartContext";
-import { getProductById } from "@/data/products";
+import { getProductById, shopProductNote } from "@/data/products";
 import { getProductPlaceholder } from "@/lib/images";
 import { isConfigurablePack, isDrink, isPack } from "@/lib/cart";
 import ProductImage from "@/components/ProductImage";
@@ -46,6 +46,7 @@ export default function ProductDetailClient({
   }
 
   const drink = isDrink(product);
+  const note = shopProductNote(product);
   const packProduct = isConfigurablePack(product);
   const fixedPack = isPack(product) && !packProduct;
   const showPackOptions = !drink && !packProduct;
@@ -238,6 +239,11 @@ export default function ProductDetailClient({
                 <span className="lg:hidden">{mobileDescription}</span>
                 <span className="hidden lg:inline">{product.description}</span>
               </p>
+              {note ? (
+                <p className="text-[12px] font-extrabold uppercase tracking-wide text-mang-brown">
+                  {note}
+                </p>
+              ) : null}
             </div>
 
             {showPackOptions && (pack6 || pack12) && (

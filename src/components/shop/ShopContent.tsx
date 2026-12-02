@@ -24,9 +24,6 @@ interface ShopContentProps {
   activeFilter?: ShopFilter;
 }
 
-/** Filters shown on mobile to match Figma 32:167 */
-const PRIMARY_FILTERS: ShopFilter[] = ["all", "crinkles", "packs", "lava"];
-
 export default function ShopContent({
   content,
   sections,
@@ -41,13 +38,7 @@ export default function ShopContent({
       ? sections
       : sections.filter((s) => s.filter === activeFilter);
 
-  const mobileFilters = shopFilters.filter((f) =>
-    PRIMARY_FILTERS.includes(f.id)
-  );
-  const desktopFilters = [
-    ...shopFilters.filter((f) => PRIMARY_FILTERS.includes(f.id)),
-    ...shopFilters.filter((f) => !PRIMARY_FILTERS.includes(f.id)),
-  ];
+  const filters = shopFilters;
 
   return (
     <div className="bg-mang-cream-light min-h-screen">
@@ -67,7 +58,7 @@ export default function ShopContent({
       {/* Category filters */}
       <section className="sticky top-14 sm:top-16 lg:top-[73px] z-30 bg-mang-cream-light/95 backdrop-blur-sm border-b border-mang-tan py-3.5 px-4">
         <div className="lg:hidden flex gap-2 items-center overflow-x-auto scrollbar-none">
-          {mobileFilters.map((filter) => (
+          {filters.map((filter) => (
             <Link
               key={filter.id}
               href={
@@ -80,7 +71,7 @@ export default function ShopContent({
                   : "bg-mang-cream-light border border-mang-tan text-mang-brown-mid font-bold"
               }`}
             >
-              {filter.id === "lava" ? "Lava" : filter.label}
+              {filter.label}
             </Link>
           ))}
         </div>
@@ -89,7 +80,7 @@ export default function ShopContent({
           <span className="text-[13px] font-extrabold uppercase tracking-wide text-mang-brown-mid shrink-0 mr-1">
             Filter by:
           </span>
-          {desktopFilters.map((filter) => (
+          {filters.map((filter) => (
             <Link
               key={filter.id}
               href={
@@ -111,10 +102,7 @@ export default function ShopContent({
       {/* Mobile: same sections as desktop, full-width cards (Figma 32:190) */}
       <div className="lg:hidden px-4 pt-6 pb-8 space-y-10">
         {visibleSections.map((section) => {
-          const sectionProducts = getProductsForSection(
-            products,
-            section.categories
-          );
+          const sectionProducts = getProductsForSection(products, section.id);
           if (sectionProducts.length === 0) return null;
 
           return (
@@ -142,7 +130,7 @@ export default function ShopContent({
         })}
         {visibleSections.every(
           (section) =>
-            getProductsForSection(products, section.categories).length === 0
+            getProductsForSection(products, section.id).length === 0
         ) && (
           <p className="text-center text-sm text-mang-brown-mid py-10">
             No products in this category yet.
@@ -153,10 +141,7 @@ export default function ShopContent({
       {/* Desktop: sectioned grids */}
       <div className="hidden lg:block max-w-7xl mx-auto px-5 sm:px-8 lg:px-20 py-10 lg:py-14 space-y-14 lg:space-y-20">
         {visibleSections.map((section) => {
-          const sectionProducts = getProductsForSection(
-            products,
-            section.categories
-          );
+          const sectionProducts = getProductsForSection(products, section.id);
           if (sectionProducts.length === 0) return null;
 
           return (
@@ -170,7 +155,7 @@ export default function ShopContent({
                 </p>
               </div>
 
-              {section.id === "packs" ? (
+              {section.id === "better-by-the-box" ? (
                 <PackSection
                   packs={sectionProducts}
                   onAdded={(name) => setAddedItem(name)}

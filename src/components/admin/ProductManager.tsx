@@ -7,13 +7,14 @@ import ConfirmSubmit from "@/components/admin/ConfirmSubmit";
 import type { Product } from "@/types";
 
 const categoryLabels: Record<Product["category"], string> = {
-  "crinkle-standard": "Standard crinkle",
-  "crinkle-premium": "Premium crinkle",
-  "crinkle-signature": "Signature crinkle",
-  "crinkle-pack": "Crinkle pack",
-  lava: "Lava",
-  "hot-drink": "Hot drink",
-  "iced-drink": "Iced drink",
+  "crinkle-standard": "The OG Favourites",
+  "crinkle-premium": "Crunch With Benefits",
+  "crinkle-signature": "Crunch With Benefits",
+  "crinkle-pack": "Better by the Box",
+  lava: "Love at First Ooze",
+  limited: "Here for a Good Time",
+  "hot-drink": "Sip Happens",
+  "iced-drink": "Sip Happens",
 };
 
 export default function ProductManager({
@@ -91,11 +92,13 @@ export default function ProductManager({
           className="border border-mang-brown/25 bg-white px-3 py-2.5 text-[15px]"
         >
           <option value="all">All types ({products.length})</option>
-          {Object.entries(categoryLabels)
-            .filter(([id]) => id !== "hot-drink")
-            .map(([id, label]) => (
+          {Object.entries(categoryLabels).map(([id, label]) => (
             <option key={id} value={id}>
-              {label}
+              {id === "crinkle-signature"
+                ? "Crunch With Benefits — signature"
+                : id === "hot-drink"
+                  ? "Sip Happens — hot"
+                  : label}
             </option>
           ))}
         </select>
