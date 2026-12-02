@@ -22,7 +22,7 @@ interface CheckoutFormProps {
   outletName?: string;
 }
 
-type PaymentMethod = "gcash" | "card" | "pickup";
+type PaymentMethod = "bank" | "cash";
 
 export default function CheckoutForm({
   onBack,
@@ -38,16 +38,12 @@ export default function CheckoutForm({
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
   const [website, setWebsite] = useState("");
-  const [payment, setPayment] = useState<PaymentMethod>("pickup");
+  const [payment, setPayment] = useState<PaymentMethod>("cash");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const paymentLabel =
-    payment === "gcash"
-      ? "Preferred: GCash / Mobile Wallet (pay at pickup)"
-      : payment === "card"
-        ? "Preferred: Card (pay at pickup)"
-        : "Pay at pickup";
+    payment === "bank" ? "Bank transfer" : "Cash at pickup";
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -218,28 +214,22 @@ export default function CheckoutForm({
       <section className="space-y-3">
         <h3 className="menu-title-3d text-xl">3. Payment Preference</h3>
         <p className="text-xs text-mang-brown-mid -mt-1">
-          Orders are confirmed by email — payment is collected at pickup.
+          Orders are confirmed by email. Pay by bank transfer, or in cash when you pick up.
         </p>
         <div className="space-y-2">
           {(
             [
               {
-                id: "pickup" as const,
-                title: "Pay at Pickup",
-                desc: "Cash or card when you collect your box",
-                icon: "🍪",
+                id: "bank" as const,
+                title: "Bank transfer",
+                desc: "We'll email the account details with your order confirmation.",
+                icon: "🏦",
               },
               {
-                id: "gcash" as const,
-                title: "GCash / Mobile Wallet",
-                desc: "Prefer to settle via mobile wallet at pickup",
-                icon: "📱",
-              },
-              {
-                id: "card" as const,
-                title: "Credit or Debit Card",
-                desc: "Visa, Mastercard, and JCB at pickup",
-                icon: "💳",
+                id: "cash" as const,
+                title: "Cash at pickup",
+                desc: "Pay in cash when you collect your box.",
+                icon: "💵",
               },
             ] as const
           ).map((opt) => {
