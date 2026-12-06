@@ -18,10 +18,24 @@ export const DEFAULT_PICKUP_WINDOWS = [
 ] as const;
 
 export const fallbackStoreOutlet: StoreOutlet = {
-  name: "Manila Town Kitchen (HQ)",
-  cartLabel: "Mang Crinkle HQ – Manila Town Kitchen",
+  name: "Auckland",
+  cartLabel: "Auckland",
   hours: "Open 10:00 AM – 8:00 PM Daily",
-  address: "",
+  address: "Auckland",
   pickupNote: "Arrive during this window for fresh & warm cookies.",
   pickupWindows: [...DEFAULT_PICKUP_WINDOWS],
 };
+
+/** Pickup is in Auckland. Never show a saved Manila Town Kitchen name. */
+export function publicOutlet(outlet: StoreOutlet): StoreOutlet {
+  const mentionsManila = /manila/i.test(
+    `${outlet.name} ${outlet.cartLabel} ${outlet.address}`
+  );
+  if (!mentionsManila && outlet.name.trim()) return outlet;
+  return {
+    ...outlet,
+    name: "Auckland",
+    cartLabel: "Auckland",
+    address: /manila/i.test(outlet.address) ? "Auckland" : outlet.address || "Auckland",
+  };
+}

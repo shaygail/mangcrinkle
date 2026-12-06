@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { EVENT_DRINK_NOTE, shopProductNote, shopSectionIdFor } from "./products";
+import {
+  EVENT_DRINK_NOTE,
+  shopProductNote,
+  shopSectionIdFor,
+  shopSections,
+} from "./products";
 import type { Product } from "@/types";
 
 function item(overrides: Pick<Product, "name" | "category"> & Partial<Product>): Product {
@@ -69,9 +74,13 @@ test("limited and crunch lines still sort when the type is broad", () => {
   );
 });
 
-test("drinks keep the event note", () => {
+test("the event rule is the section line, not a note on every drink", () => {
   const drink = item({ name: "Ube Latte", category: "iced-drink" });
-  assert.equal(shopProductNote(drink), EVENT_DRINK_NOTE);
+  assert.equal(shopProductNote(drink), undefined);
+  assert.equal(
+    shopSections.find((section) => section.id === "sip-happens")?.subtitle,
+    EVENT_DRINK_NOTE
+  );
   assert.equal(
     shopProductNote(item({ name: "Classic Chocolate", category: "crinkle-standard" })),
     undefined

@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { Product } from "@/types";
+import { flavourImage, PLACEHOLDERS, resolveProductImage } from "./images";
+
+function item(overrides: Partial<Product> & Pick<Product, "id" | "name" | "category">): Product {
+  return {
+    description: "",
+    price: 4,
+    image: PLACEHOLDERS.cookie,
+    ...overrides,
+  };
+}
+
+test("shared drawings are replaced, and real photos stay", () => {
+  const chocolate = item({
+    id: "classic-chocolate",
+    name: "Classic Chocolate",
+    category: "crinkle-standard",
+  });
+  const ube = item({
+    id: "ube",
+    name: "Signature Ube",
+    category: "crinkle-premium",
+  });
+  assert.notEqual(flavourImage(chocolate), flavourImage(ube));
+  assert.equal(resolveProductImage(ube), "/images/figma/signature-ube.jpg");
+  assert.equal(
+    resolveProductImage({ ...chocolate, image: "https://cdn.example/choco.jpg" }),
+    "https://cdn.example/choco.jpg"
+  );
+});
+
+test("packs and drinks are not the same picture", () => {
+  const six = item({
+    id: "pack-6",
+    name: "6 Pack",
+    category: "crinkle-pack",
+    image: PLACEHOLDERS.pack,
+  });
+  const twelve = item({
+    id: "pack-12",
+    name: "12 Pack",
+    category: "crinkle-pack",
+    packSize: 12,
+    image: PLACEHOLDERS.pack,
+  });
+  const black = item({
+    id: "long-black",
+    name: "Long Black",
+    category: "hot-drink",
+    image: PLACEHOLDERS.drinkHot,
+  });
+  const calamansi = item({
+    id: "iced-calamansi",
+    name: "Iced Calamansi Drink",
+    category: "iced-drink",
+    image: PLACEHOLDERS.drinkIced,
+  });
+  assert.notEqual(flavourImage(six), flavourImage(twelve));
+  assert.equal(flavourImage(six).includes("pack-6"), true);
+  assert.equal(flavourImage(twelve).includes("pack-12"), true);
+  assert.notEqual(flavourImage(black), flavourImage(calamansi));
+});

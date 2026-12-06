@@ -19,39 +19,40 @@ export default function Testimonials({
   const item = testimonials[current];
 
   return (
-    <section className="py-10 sm:py-14 lg:py-16 bg-mang-cream-light">
-      <div className="max-w-2xl mx-auto px-6 text-center flex flex-col items-center gap-4">
-        <p className="text-[32px] text-mang-brown leading-none" aria-hidden>
-          &ldquo;
-        </p>
-        <blockquote className="text-base sm:text-lg italic text-mang-brown leading-6 sm:leading-relaxed">
-          {item.quote}
+    <section className="bg-mang-tan px-6 sm:px-12 lg:px-20 py-20 sm:py-28">
+      <div className="mx-auto max-w-4xl">
+        <h2 className="menu-title-3d text-4xl sm:text-5xl lg:text-6xl">
+          {content.testimonialsTitle}
+        </h2>
+        <blockquote className="mt-10 text-2xl sm:text-3xl lg:text-4xl font-medium leading-snug tracking-tight text-mang-brown text-balance">
+          “{item.quote}”
         </blockquote>
-        <cite className="text-[12px] font-bold uppercase tracking-[0.1em] text-mang-brown-mid not-italic">
-          — {item.author}
+        <cite className="mt-8 block tracked-label text-mang-brown-mid not-italic">
+          {item.author}
         </cite>
 
         {testimonials.length > 1 && (
-          <div className="flex items-center justify-center gap-3 mt-4">
+          <div className="mt-8 flex items-center gap-2">
             {testimonials.map((t, i) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setCurrent(i)}
-                className="min-h-11 min-w-11 flex items-center justify-center"
-                aria-label={`Go to testimonial ${i + 1}`}
+                className="flex size-11 items-center justify-center"
+                aria-label={`Show testimonial ${i + 1}`}
                 aria-current={i === current ? "true" : undefined}
               >
                 <span
-                  className={`w-2 h-2 rounded-full transition-colors ${
-                    i === current ? "bg-mang-brown" : "bg-mang-tan-dark"
+                  className={`block h-px transition-all ${
+                    i === current
+                      ? "w-8 bg-mang-brown"
+                      : "w-4 bg-mang-brown/35"
                   }`}
                 />
               </button>
             ))}
           </div>
         )}
-        <span className="sr-only">{content.testimonialsTitle}</span>
       </div>
     </section>
   );

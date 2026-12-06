@@ -40,7 +40,7 @@ function ProductImageInner({
         <span className="text-3xl mb-2" aria-hidden="true">
           🍪
         </span>
-        <span className="text-[10px] font-bold uppercase tracking-[0.2em] leading-snug">
+        <span className="text-xs font-bold uppercase tracking-[0.14em] leading-snug">
           {alt}
         </span>
       </div>

@@ -35,7 +35,7 @@ export const fallbackShopPage: ShopPageContent = {
   howToOrderTitle: "How To Order",
   howToOrderBody: "Fresh crinkles, your way — ready in minutes.",
   howToOrderLinkText: "See pickup steps →",
-  howToOrderLinkHref: "/#order",
+  howToOrderLinkHref: "/pickup",
 };
 
 /** Merge CMS section copy onto structural shop sections (categories / filters stay in code). */

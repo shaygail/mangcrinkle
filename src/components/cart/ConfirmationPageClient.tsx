@@ -43,11 +43,8 @@ export default function ConfirmationPageClient({
   return (
     <div className="bg-mang-cream-light">
       <div className="max-w-2xl mx-auto px-5 sm:px-8 lg:px-20 pt-10 lg:pt-14 pb-16 lg:pb-20 space-y-8">
-        <div className="text-center">
-          <div className="mx-auto mb-5 flex size-24 items-center justify-center rounded-full border-[3px] border-mang-brown bg-mang-orange shadow-[3px_3px_0_rgba(61,36,23,0.12)] text-5xl">
-            🍪
-          </div>
-          <h1 className="menu-title-3d text-4xl sm:text-[42px] mb-3">
+        <div>
+          <h1 className="menu-title-3d text-5xl sm:text-6xl mb-4">
             {copy.confirmationTitle}
           </h1>
           <p className="text-sm italic text-mang-brown-mid max-w-md mx-auto">
@@ -55,7 +52,7 @@ export default function ConfirmationPageClient({
           </p>
         </div>
 
-        <div className="bg-mang-cream border-2 border-mang-brown rounded-2xl p-5 sm:p-6 shadow-[3px_3px_0_rgba(61,36,23,0.12)] space-y-4">
+        <div className="bg-mang-cream border border-mang-brown/10 p-5 sm:p-6  space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <p className="menu-title-3d text-2xl">Order #{order.orderId}</p>
             <span className="bg-mang-orange-bright border border-mang-brown text-[11px] font-extrabold px-3 py-1 rounded-full uppercase">
@@ -99,7 +96,7 @@ export default function ConfirmationPageClient({
           </div>
         </div>
 
-        <div className="bg-white border-2 border-mang-brown rounded-2xl p-5 sm:p-6 shadow-[3px_3px_0_rgba(61,36,23,0.12)] space-y-3">
+        <div className="bg-white border border-mang-brown/10 p-5 sm:p-6  space-y-3">
           <p className="menu-title-3d text-xl">Your Box Details</p>
           {order.lines.map((line) => (
             <div

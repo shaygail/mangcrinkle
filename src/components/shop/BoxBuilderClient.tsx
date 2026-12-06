@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { useProducts } from "@/context/ProductsContext";
 import { useCart } from "@/context/CartContext";
 import { getBoxBuilderFlavours, getProductById } from "@/data/products";
-import { getProductPlaceholder } from "@/lib/images";
+import { resolveProductImage } from "@/lib/images";
 import {
   calculatePackUnitPrice,
   getPackSize,
@@ -217,7 +217,7 @@ export default function BoxBuilderClient({ packId }: BoxBuilderClientProps) {
                       : { borderColor: meta!.color, color: meta!.color }
                   }
                 >
-                  <span className="font-[family-name:var(--font-display)] text-[11px] tracking-wide uppercase">
+                  <span className="font-[family-name:var(--font-display)] text-xs tracking-wide uppercase">
                     Slot {index + 1}
                   </span>
                   {empty ? (
@@ -226,7 +226,7 @@ export default function BoxBuilderClient({ packId }: BoxBuilderClientProps) {
                     </span>
                   ) : (
                     <span
-                      className="rounded px-1 py-0.5 text-[10px] font-extrabold text-mang-cream-light"
+                      className="rounded px-1 py-0.5 text-xs font-extrabold text-mang-cream-light"
                       style={{ backgroundColor: meta!.color }}
                     >
                       {meta!.initials}
@@ -245,19 +245,19 @@ export default function BoxBuilderClient({ packId }: BoxBuilderClientProps) {
             return (
               <article
                 key={flavour.id}
-                className="bg-mang-cream-light border-2 border-mang-brown rounded-2xl overflow-hidden shadow-[3px_3px_0_rgba(61,36,23,0.12)]"
+                className="overflow-hidden bg-mang-cream-light"
               >
                 <div className="relative h-[140px] bg-mang-cream">
                   <ProductImage
-                    src={flavour.image}
+                    src={resolveProductImage(flavour)}
                     alt={flavour.name}
-                    fallback={getProductPlaceholder(flavour)}
+                    fallback={resolveProductImage(flavour)}
                     fill
                     className="object-cover"
                     sizes="(max-width: 768px) 100vw, 768px"
                   />
                   {flavour.badge && (
-                    <span className="absolute top-3 left-3 z-[1] bg-mang-orange-bright text-mang-brown text-[10px] font-extrabold px-3 py-1.5 rounded-full uppercase border-[1.5px] border-mang-brown">
+                    <span className="absolute top-3 left-3 z-[1] bg-mang-orange-bright text-mang-brown text-xs font-extrabold px-3 py-1.5 rounded-full uppercase border-[1.5px] border-mang-brown">
                       {flavour.badge}
                     </span>
                   )}
@@ -328,13 +328,13 @@ export default function BoxBuilderClient({ packId }: BoxBuilderClientProps) {
                 className="!text-[13px]"
                 onClick={handleAdd}
               >
-                Add to Box
+                Add this box
               </Button>
             ) : (
               <button
                 type="button"
                 disabled
-                className="w-full min-h-11 rounded-full border-2 border-mang-brown/40 bg-mang-tan px-4 py-3 text-[13px] font-extrabold uppercase text-mang-brown/70 cursor-not-allowed"
+                className="w-full min-h-11 border-2 border-mang-brown/40 bg-mang-tan px-4 py-3 text-[13px] font-extrabold uppercase text-mang-brown/70 cursor-not-allowed"
               >
                 Choose {remaining} More
               </button>

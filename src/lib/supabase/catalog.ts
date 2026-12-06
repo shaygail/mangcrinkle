@@ -340,7 +340,7 @@ export function blankShopPage(): ShopPageContent {
     howToOrderTitle: "",
     howToOrderBody: "",
     howToOrderLinkText: "",
-    howToOrderLinkHref: "/#order",
+    howToOrderLinkHref: "/pickup",
   };
 }
 

@@ -9,86 +9,75 @@ interface HeroProps {
 
 export default function Hero({ content }: HeroProps) {
   const ctaHref = sanitizeHref(content.heroButtonLink, "/shop");
+  const storyHref = sanitizeHref(content.heroButtonLink, "/shop");
+
   return (
-    <section className="bg-mang-cream border-b border-mang-tan">
-      <div className="max-w-5xl mx-auto px-6 sm:px-8 lg:px-10 py-10 sm:py-14 lg:py-[72px] flex flex-col gap-6 sm:gap-8 items-center">
-        <div className="text-center w-full max-w-3xl flex flex-col items-center gap-2">
-          <p className="lg:hidden text-[12px] font-bold uppercase tracking-[0.15em] text-mang-brown-mid">
-            {content.heroEyebrow}
-          </p>
-          <h1 className="menu-logo text-[52px] sm:text-6xl lg:text-[96px] leading-[0.95] lg:leading-none">
+    <>
+      <section className="relative min-h-[calc(100svh-6.5rem)] bg-mang-brown overflow-hidden">
+        <ProductImage
+          src={content.heroImage}
+          alt=""
+          fill
+          priority
+          className="hero-still object-cover object-[center_62%]"
+          sizes="100vw"
+          fallback="/images/figma/hero-crinkles.jpg"
+        />
+        <div
+          className="absolute inset-0 bg-[linear-gradient(180deg,rgba(61,36,24,0.38)_0%,rgba(61,36,24,0.12)_46%,rgba(61,36,24,0.45)_100%)]"
+          aria-hidden
+        />
+
+        <div className="relative z-10 flex min-h-[calc(100svh-6.5rem)] flex-col items-center justify-center px-6 text-center text-white">
+          <h1 className="display-hero max-w-[16ch] text-[clamp(2.6rem,8.6vw,6.75rem)] text-white text-balance">
             {content.heroTitle}
           </h1>
-          <p className="menu-logo-sub text-[22px] sm:text-3xl lg:text-4xl tracking-wide">
+          <p className="mt-5 text-xs font-medium uppercase tracking-[0.42em] text-white/90">
             {content.heroSubtitle}
           </p>
-          <p className="lg:hidden text-mang-brown-mid text-sm italic max-w-[310px] mx-auto leading-5 mt-1">
-            {content.heroDescription}
-          </p>
-          <p className="hidden lg:block text-mang-brown-mid text-lg italic max-w-xl mx-auto leading-relaxed mt-2">
-            {content.heroDescription}
-          </p>
+          {content.heroButtonText.trim() ? (
+            <div className="mt-8">
+              <Button href={ctaHref} variant="brown" pop size="lg">
+                {content.heroButtonText}
+              </Button>
+            </div>
+          ) : null}
         </div>
 
-        <div className="w-full flex flex-col lg:flex-row gap-6 items-center lg:items-stretch max-w-[960px]">
-          <div className="relative w-full max-w-[342px] sm:max-w-md lg:max-w-none lg:w-[560px] shrink-0 h-[210px] sm:h-auto sm:aspect-[560/360] lg:h-[360px] lg:aspect-auto rounded-[20px] overflow-hidden border-2 border-mang-brown shadow-[4px_4px_0_rgba(61,36,24,0.17)]">
-            <ProductImage
-              src={content.heroImage}
-              alt={content.heroTitle}
-              fill
-              className="object-cover"
-              priority
-              sizes="(max-width: 1024px) 90vw, 560px"
-              fallback="/images/figma/hero-crinkles.jpg"
-            />
-          </div>
+        <p className="absolute bottom-7 left-6 right-6 z-10 max-w-xs text-left text-[13px] leading-5 text-white/90 sm:left-10 sm:bottom-10">
+          {content.heroDescription}
+        </p>
+      </section>
 
-          <div className="hidden lg:flex flex-1 flex-col gap-5 min-w-0 justify-between">
-            <div className="flex flex-col gap-3">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-mang-brown-mid">
-                {content.heroPanelEyebrow}
-              </p>
-              <p className="text-2xl font-bold text-mang-brown leading-8">
-                {content.heroPanelTitle}
-              </p>
-              <p className="text-sm italic text-mang-brown-mid leading-5">
-                {content.heroPanelBody}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              {content.heroHighlights.map((label) => (
-                <span
-                  key={label}
-                  className="inline-flex items-center px-3 py-2 rounded-full border-[1.5px] border-mang-brown bg-mang-tan text-[12px] font-bold text-mang-brown"
-                >
-                  {label}
-                </span>
-              ))}
-            </div>
-
-            {content.heroButtonText.trim() ? (
-              <Button
-                href={ctaHref}
-                variant="brown"
-                pop
-                className="self-start"
-              >
-                🍪 {content.heroButtonText}
-              </Button>
+      <section
+        id="story"
+        className="bg-mang-brown text-mang-cream px-6 sm:px-12 lg:px-20 py-20 sm:py-28"
+      >
+        <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-12 lg:gap-16">
+          <h2 className="tracked-label text-mang-tan lg:col-span-4 lg:max-w-[10rem]">
+            {content.storyTitle}
+          </h2>
+          <div className="lg:col-span-8 flex flex-col gap-6">
+            <p className="max-w-xl text-2xl sm:text-[2rem] font-medium leading-snug tracking-tight text-mang-cream text-balance">
+              {content.heroPanelTitle}
+            </p>
+            <p className="max-w-xl text-[15px] leading-7 text-mang-tan">
+              {content.storyBody}
+            </p>
+            <p className="max-w-xl text-[15px] leading-7 text-mang-cream/80">
+              {content.heroPanelBody}
+            </p>
+            {content.storyButtonText.trim() ? (
+              <div className="pt-2">
+                <Button href={storyHref} variant="yellow" pop>
+                  {content.storyButtonText}
+                </Button>
+              </div>
             ) : null}
           </div>
         </div>
-
-        {content.heroButtonText.trim() ? (
-          <div className="lg:hidden w-full flex justify-center">
-            <Button href={ctaHref} variant="brown" pop size="lg">
-              🍪 {content.heroButtonText}
-            </Button>
-          </div>
-        ) : null}
-      </div>
-    </section>
+      </section>
+    </>
   );
 }
 
@@ -97,33 +86,22 @@ export function BrandHighlights({
 }: {
   highlights?: string[];
 }) {
-  const items = (highlights?.length
+  const items = highlights?.length
     ? highlights
-    : ["Soft-Centred", "Ube & Classic Chocolate", "Gooey Lava Core"]
-  ).map((label) => {
-    const emoji =
-      label.toLowerCase().includes("ube")
-        ? "💜"
-        : label.toLowerCase().includes("lava")
-          ? "🔥"
-          : "✨";
-    return { emoji, label };
-  });
+    : ["Soft-Centred", "Ube & Classic Chocolate", "Gooey Lava Core"];
 
   return (
-    <section className="bg-mang-tan border border-mang-brown px-5 sm:px-8 lg:px-20 py-4">
-      <div className="max-w-7xl mx-auto flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-x-8 sm:gap-y-2 sm:justify-center">
-        {items.map((item) => (
-          <div key={item.label} className="flex items-center gap-2">
-            <span className="text-lg leading-none" aria-hidden>
-              {item.emoji}
-            </span>
-            <span className="text-[12px] font-bold text-mang-brown">
-              {item.label}
-            </span>
-          </div>
+    <section className="border-y border-mang-brown/10 bg-mang-cream-light">
+      <ul className="mx-auto grid max-w-6xl grid-cols-1 sm:grid-cols-3">
+        {items.map((label) => (
+          <li
+            key={label}
+            className="border-b border-mang-brown/10 px-6 py-8 text-[13px] font-medium uppercase tracking-[0.18em] text-mang-brown last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0 sm:px-8"
+          >
+            {label}
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }

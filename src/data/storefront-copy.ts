@@ -15,13 +15,20 @@ export const fallbackStorefrontCopy: StorefrontCopy = {
   cartTitle: "Your Sweet Box",
   cartEmptyTitle: "Your Box is Empty!",
   cartEmptyBody:
-    "There is currently no handcrafted sweet cookie magic inside your box. Create a custom bundle of fudgy crinkles for same-day pickup now!",
-  cartEmptyCta: "🍪 Start Building Your Box",
-  cartCheckoutCta: "🔒 Proceed to Secure Checkout",
-  checkoutTitle: "Secure Checkout",
+    "Nothing in the box yet. Add a single, or build a pack, then choose a pickup window.",
+  cartEmptyCta: "Shop crinkles",
+  cartCheckoutCta: "Confirm pickup",
+  checkoutTitle: "Confirm pickup",
   checkoutSubmitCta: "Place Order",
   confirmationTitle: "Order is Confirmed!",
   confirmationBody:
     "Your fresh batch of soft-centred crinkle magic is officially locked in. Swing by during your window for the perfect warm cookie experience.",
   confirmationCta: "← Back to Crinkle Shop",
 };
+
+/** Old card-checkout labels stay wrong even if a saved draft still has them. */
+export function confirmPickupLabel(label: string) {
+  const trimmed = label.replace(/^🔒\s*/, "").trim();
+  if (!trimmed || /secure checkout/i.test(trimmed)) return "Confirm pickup";
+  return trimmed;
+}

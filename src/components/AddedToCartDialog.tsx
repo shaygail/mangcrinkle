@@ -37,7 +37,7 @@ export default function AddedToCartDialog({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md border-2 border-mang-brown bg-mang-cream px-8 py-10 shadow-[4px_4px_0_rgba(61,36,24,0.2)] rounded-2xl"
+        className="relative w-full max-w-md border border-mang-brown/10 bg-mang-cream-light px-8 py-10"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -65,14 +65,14 @@ export default function AddedToCartDialog({
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-auto px-8 py-3.5 text-[11px] tracking-[0.25em] uppercase border-2 border-mang-brown/25 text-mang-brown hover:bg-mang-tan transition-colors rounded-full"
+            className="w-full sm:w-auto px-8 py-3.5 text-[11px] tracking-[0.25em] uppercase border-2 border-mang-brown/25 text-mang-brown hover:bg-mang-tan transition-colors rounded-none"
           >
             Keep shopping
           </button>
           <button
             type="button"
             onClick={onViewCart}
-            className="w-full sm:w-auto px-8 py-3.5 text-[11px] tracking-[0.25em] uppercase border-2 border-mang-brown bg-mang-brown text-mang-cream text-center hover:bg-mang-brown-mid transition-colors rounded-full"
+            className="w-full sm:w-auto px-8 py-3.5 text-[11px] tracking-[0.25em] uppercase border-2 border-mang-brown bg-mang-brown text-mang-cream text-center hover:bg-mang-brown-mid transition-colors rounded-none"
           >
             View cart
           </button>

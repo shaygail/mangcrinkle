@@ -5,12 +5,11 @@ import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
 import { useProducts } from "@/context/ProductsContext";
 import { useCart } from "@/context/CartContext";
-import { getProductById, shopProductNote } from "@/data/products";
-import { getProductPlaceholder } from "@/lib/images";
+import { EVENT_DRINK_NOTE, getProductById, shopProductNote } from "@/data/products";
+import { resolveProductImage } from "@/lib/images";
 import { isConfigurablePack, isDrink, isPack } from "@/lib/cart";
 import ProductImage from "@/components/ProductImage";
 import Button from "@/components/Button";
-import ProductAddModal from "@/components/ProductAddModal";
 
 interface ProductDetailClientProps {
   productId: string;
@@ -30,10 +29,7 @@ export default function ProductDetailClient({
   const pack12 = getProductById(products, "pack-12");
 
   const [quantity, setQuantity] = useState(1);
-  const [packChoice, setPackChoice] = useState<PackChoice>(
-    pack6 ? "pack-6" : "single"
-  );
-  const [modalOpen, setModalOpen] = useState(false);
+  const [packChoice, setPackChoice] = useState<PackChoice>("single");
 
   const selected = useMemo(() => {
     if (packChoice === "pack-6" && pack6) return pack6;
@@ -68,10 +64,7 @@ export default function ProductDetailClient({
       return;
     }
 
-    if (drink) {
-      setModalOpen(true);
-      return;
-    }
+    if (drink) return;
 
     if (selectingPack && isPack(selected)) {
       router.push(`/shop/build/${selected.id}`);
@@ -81,10 +74,7 @@ export default function ProductDetailClient({
     addItem(product, quantity, { openCart: true });
   };
 
-  const imageSrc =
-    product.id === "ube"
-      ? product.image || "/images/figma/signature-ube.jpg"
-      : product.image;
+  const imageSrc = resolveProductImage(product);
 
   const isUbe = product.id === "ube";
   const displayName = isUbe ? "Signature Ube Crinkle" : product.name;
@@ -114,13 +104,11 @@ export default function ProductDetailClient({
 
   const ctaLabel = (() => {
     if (soldOut) return "Sold out";
-    if (drink) return "Choose Options";
-    if (packProduct) return "Build Your Box";
-    if (selectingPack) return "Build Your Box";
-    return `Add to Box • $${lineTotal.toFixed(2)}`;
+    if (packProduct || selectingPack) return `Build · $${unitPrice.toFixed(2)}`;
+    return `Add · $${lineTotal.toFixed(2)}`;
   })();
 
-  const canAdd = !drink && !packProduct && !selectingPack;
+  const showQuantity = !drink && !packProduct && !selectingPack;
 
   const quantityStepper = (
     <div className="inline-flex items-center gap-4 rounded-full border-2 border-mang-brown bg-mang-cream-light px-3.5 py-2 font-extrabold shrink-0">
@@ -160,19 +148,14 @@ export default function ProductDetailClient({
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-12 items-start">
           {/* Media */}
           <div className="w-full lg:w-[600px] shrink-0 space-y-4">
-            <div className="relative w-full h-[320px] lg:h-auto lg:aspect-[600/440] rounded-3xl overflow-hidden border-[3px] border-mang-brown shadow-[4px_4px_0_rgba(61,36,24,0.17)]">
+            <div className="relative aspect-[4/5] w-full overflow-hidden bg-mang-cream lg:aspect-[5/4]">
               <ProductImage
                 src={imageSrc}
                 alt={displayName}
-                fallback={
-                  isUbe
-                    ? "/images/figma/signature-ube.jpg"
-                    : getProductPlaceholder(product)
-                }
+                fallback={imageSrc}
                 fill
                 className={
-                  !product.image &&
-                  getProductPlaceholder(product).includes("/placeholders/iced-")
+                  imageSrc.includes("/placeholders/iced-")
                     ? "object-contain"
                     : "object-cover"
                 }
@@ -180,8 +163,8 @@ export default function ProductDetailClient({
                 sizes="(max-width: 1024px) 100vw, 600px"
               />
               {(product.badge || isUbe) && (
-                <span className="absolute top-[13px] left-[13px] bg-mang-orange-bright border-[1.5px] border-mang-brown text-[12px] font-extrabold px-3 py-1.5 rounded-full uppercase text-mang-brown">
-                  ⭐ {isUbe ? "Most Popular" : product.badge}
+                <span className="absolute top-4 left-4 bg-mang-cream-light/95 px-2.5 py-1 text-xs font-medium uppercase tracking-[0.14em] text-mang-brown">
+                  {isUbe ? "Most Popular" : product.badge}
                 </span>
               )}
             </div>
@@ -190,9 +173,9 @@ export default function ProductDetailClient({
               {highlightBadgesDesktop.map((b) => (
                 <span
                   key={b.label}
-                  className="inline-flex flex-1 min-w-[140px] items-center justify-center gap-2 rounded-full border-[1.5px] border-mang-brown bg-mang-cream px-4 py-2.5 text-[12px] font-bold text-mang-brown"
+                  className="inline-flex min-h-11 items-center text-[11px] font-medium uppercase tracking-[0.16em] text-mang-brown"
                 >
-                  {b.emoji} {b.label}
+                  {b.label}
                 </span>
               ))}
             </div>
@@ -201,7 +184,7 @@ export default function ProductDetailClient({
           {/* Config */}
           <div className="flex-1 w-full space-y-6 min-w-0">
             {/* Product header panel */}
-            <div className="bg-mang-cream border-2 border-mang-brown rounded-[20px] p-5 lg:p-7 shadow-[3px_3px_0_rgba(61,36,23,0.12)] space-y-3">
+            <div className="space-y-3">
               <h1 className="menu-title-3d text-[36px] lg:text-[44px] leading-none uppercase">
                 {displayName}
               </h1>
@@ -209,24 +192,20 @@ export default function ProductDetailClient({
               {/* Mobile price row — Figma */}
               <div className="flex lg:hidden items-center gap-2">
                 <p className="font-extrabold text-2xl text-mang-brown">
-                  ${product.price.toFixed(2)}
+                  ${unitPrice.toFixed(2)}
                 </p>
-                <span className="bg-mang-brown text-mang-cream text-[12px] font-bold uppercase px-2 py-0.5 rounded">
-                  {packProduct ? "Custom Pack" : drink ? "Drink" : "Per Piece"}
+                <span className="bg-mang-brown text-mang-cream text-xs font-bold uppercase px-2 py-0.5 rounded">
+                  {packProduct || selectingPack ? "Box" : drink ? "At events" : "Each"}
                 </span>
               </div>
 
               {/* Desktop title/price row extras */}
               <div className="hidden lg:flex flex-wrap items-center gap-2">
                 <p className="font-extrabold text-[28px] text-mang-brown">
-                  ${product.price.toFixed(2)}
+                  ${unitPrice.toFixed(2)}
                 </p>
-                <span className="bg-mang-brown text-mang-cream text-[12px] font-extrabold uppercase px-2 py-0.5 rounded">
-                  {packProduct
-                    ? "Custom Pack"
-                    : drink
-                      ? "Drink"
-                      : "Per Individual Piece"}
+                <span className="bg-mang-brown text-mang-cream text-xs font-extrabold uppercase px-2 py-0.5 rounded">
+                  {packProduct || selectingPack ? "Box" : drink ? "At events" : "Each"}
                 </span>
                 {showPackOptions && (
                   <span className="text-[13px] text-mang-brown-mid">
@@ -239,10 +218,10 @@ export default function ProductDetailClient({
                 <span className="lg:hidden">{mobileDescription}</span>
                 <span className="hidden lg:inline">{product.description}</span>
               </p>
-              {note ? (
-                <p className="text-[12px] font-extrabold uppercase tracking-wide text-mang-brown">
-                  {note}
-                </p>
+              {drink ? (
+                <p className="text-sm leading-6 text-mang-brown">{EVENT_DRINK_NOTE}</p>
+              ) : note ? (
+                <p className="text-sm font-semibold text-mang-brown">{note}</p>
               ) : null}
             </div>
 
@@ -303,14 +282,14 @@ export default function ProductDetailClient({
               {highlightBadgesMobile.map((b) => (
                 <span
                   key={b.label}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-mang-brown bg-mang-cream px-3 py-2 text-[12px] font-bold text-mang-brown"
+                  className="inline-flex min-h-11 items-center text-[11px] font-medium uppercase tracking-[0.14em] text-mang-brown"
                 >
-                  {b.emoji} {b.label}
+                  {b.label}
                 </span>
               ))}
             </div>
 
-            <div className="bg-mang-tan border-2 border-mang-brown rounded-2xl p-4 space-y-2.5">
+            <div className="space-y-2.5 border-t border-mang-brown/10 pt-4">
               <p className="text-[13px] font-bold text-mang-brown">
                 📢 Baker&apos;s Note: Ingredients &amp; Allergens
               </p>
@@ -323,7 +302,7 @@ export default function ProductDetailClient({
 
             {/* Desktop action row */}
             <div className="hidden lg:flex flex-row gap-4 items-center pt-3">
-              {!drink && !packProduct && (
+              {showQuantity && (
                 <div className="inline-flex items-center gap-5 rounded-full border-2 border-mang-brown bg-mang-cream-light px-[18px] py-3 font-extrabold self-start">
                   <button
                     type="button"
@@ -347,6 +326,7 @@ export default function ProductDetailClient({
                 </div>
               )}
 
+              {drink ? null : (
               <Button
                 type="button"
                 variant="yellow"
@@ -354,19 +334,20 @@ export default function ProductDetailClient({
                 fullWidth
                 className="flex-1"
                 onClick={handleAdd}
-                disabled={soldOut || (!canAdd && !drink && !packProduct && !selectingPack)}
+                disabled={soldOut}
               >
-                🍪 {ctaLabel}
+                {ctaLabel}
               </Button>
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Mobile sticky CTA — Figma 32:296 */}
+      {!drink && (
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-mang-cream border-t-2 border-mang-brown px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-3 max-w-lg mx-auto w-full">
-          {!drink && !packProduct && quantityStepper}
+          {showQuantity && quantityStepper}
           <Button
             type="button"
             variant="yellow"
@@ -374,19 +355,14 @@ export default function ProductDetailClient({
             fullWidth
             className="!text-[13px] min-w-0 flex-1"
             onClick={handleAdd}
-            disabled={soldOut || (!canAdd && !drink && !packProduct && !selectingPack)}
+            disabled={soldOut}
           >
-            + {ctaLabel}
+            {ctaLabel}
           </Button>
         </div>
       </div>
-
-      {modalOpen && drink && (
-        <ProductAddModal
-          product={product}
-          onClose={() => setModalOpen(false)}
-        />
       )}
+
     </div>
   );
 }
@@ -412,8 +388,8 @@ function PackOption({
       onClick={onSelect}
       className={`w-full flex items-center justify-between gap-3 p-4 rounded-xl text-left transition-colors ${
         selected
-          ? "bg-mang-cream border-[3px] border-mang-brown shadow-[2px_2px_0_rgba(61,36,23,0.12)]"
-          : "bg-mang-cream-light border-2 border-mang-brown"
+          ? "bg-mang-cream border border-mang-brown"
+          : "bg-mang-cream-light border border-mang-brown/15"
       }`}
     >
       <span className="flex items-center gap-3 min-w-0">

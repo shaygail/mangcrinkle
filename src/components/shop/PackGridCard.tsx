@@ -1,7 +1,7 @@
 "use client";
 
 import { Product } from "@/types";
-import { flavourSwatch, getProductPlaceholder } from "@/lib/images";
+import { resolveProductImage } from "@/lib/images";
 import Button from "@/components/Button";
 import ProductImage from "@/components/ProductImage";
 
@@ -16,41 +16,31 @@ export default function PackGridCard({
   isActive,
   onChoose,
 }: PackGridCardProps) {
-  const resolvedImage = pack.image || getProductPlaceholder(pack);
-  const swatch = resolvedImage.endsWith(".svg") ? flavourSwatch(pack) : null;
+  const resolvedImage = resolveProductImage(pack);
 
   return (
     <article
-      className={`group flex flex-col bg-mang-cream-light border-2 rounded-2xl overflow-hidden shadow-[3px_3px_0_rgba(61,36,23,0.12)] h-full transition-colors ${
-        isActive
-          ? "border-mang-orange ring-2 ring-mang-orange/30"
-          : "border-mang-brown"
+      className={`group flex h-full flex-col ${
+        isActive ? "outline outline-2 outline-offset-4 outline-mang-orange" : ""
       }`}
     >
-      <div className="relative w-full h-[180px] sm:h-[220px] overflow-hidden bg-mang-cream">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-mang-cream">
         <ProductImage
-          src={pack.image}
+          src={resolvedImage}
           alt={pack.name}
-          fallback={getProductPlaceholder(pack)}
+          fallback={resolvedImage}
           fill
           className="object-cover group-hover:scale-105 transition-transform duration-300"
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
         />
         {pack.badge && (
-          <span className="absolute top-3 left-3 z-[1] bg-mang-orange-bright text-mang-brown text-xs font-extrabold px-3 py-1.5 rounded-full uppercase border border-mang-brown">
+          <span className="absolute top-3 left-3 z-[1] bg-mang-cream-light/95 px-2.5 py-1 text-xs font-medium uppercase tracking-[0.14em] text-mang-brown">
             {pack.badge}
           </span>
         )}
-        {swatch ? (
-          <span
-            aria-hidden
-            className="absolute bottom-3 right-3 z-[1] size-4 rounded-full border-2 border-mang-cream-light shadow-[1px_1px_0_#3d2418]"
-            style={{ backgroundColor: swatch }}
-          />
-        ) : null}
       </div>
 
-      <div className="relative z-[1] flex flex-col flex-1 min-w-0 p-4 sm:p-5 lg:p-6 gap-3">
+      <div className="relative z-[1] flex min-w-0 flex-1 flex-col gap-3 pt-4">
         <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
           <h3 className="menu-product-title text-lg sm:text-xl lg:text-2xl text-mang-brown uppercase tracking-wide leading-snug">
             {pack.name}
@@ -70,7 +60,7 @@ export default function PackGridCard({
           className="min-h-11 text-xs sm:text-sm mt-auto"
           onClick={onChoose}
         >
-          Choose Flavours
+          Build
         </Button>
       </div>
     </article>

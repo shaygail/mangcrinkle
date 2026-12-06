@@ -121,7 +121,7 @@ export const fallbackHomepage: HomepageContent = {
   ],
   footerExploreLinks: [
     { label: "Our Story", href: "/" },
-    { label: "Pickup Locations", href: "/#order" },
+    { label: "Pickup Locations", href: "/pickup" },
     { label: "FAQ", href: "/shop" },
   ],
   footerSocialLinks: [
@@ -164,15 +164,16 @@ export const fallbackOrderSteps: OrderStep[] = [
   {
     id: "2",
     stepNumber: "2",
-    title: "Choose A Flavour",
+    title: "Build It",
     emoji: "🍪",
-    description: "Each box is one flavour — classic, crunch, or lava.",
+    description: "A single is one flavour. A pack is a mix you choose.",
   },
   {
     id: "3",
     stepNumber: "3",
-    title: "Add A Drink",
-    emoji: "🥤",
-    description: "Pair with a hot or iced drink on the side.",
+    title: "Choose A Window",
+    emoji: "📍",
+    description:
+      "Pick a pickup time that is still open. Drinks are sold at events, not with regular pickup.",
   },
 ];

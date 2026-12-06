@@ -1,4 +1,5 @@
 import Button from "@/components/Button";
+import ProductImage from "@/components/ProductImage";
 import { HomepageContent } from "@/data/homepage";
 
 interface CTAProps {
@@ -7,17 +8,31 @@ interface CTAProps {
 
 export default function CTA({ content }: CTAProps) {
   return (
-    <section className="bg-mang-brown py-10 sm:py-14 lg:py-16 px-6">
-      <div className="max-w-2xl mx-auto text-center flex flex-col items-center gap-5">
-        <h2 className="font-[family-name:var(--font-display)] text-[32px] sm:text-4xl lg:text-5xl text-mang-cream tracking-wide uppercase leading-none">
+    <section className="relative min-h-[78vh] overflow-hidden bg-mang-brown">
+      <ProductImage
+        src={content.ctaBackgroundImage}
+        alt=""
+        fill
+        className="object-cover object-center"
+        sizes="100vw"
+        fallback="/images/figma/hero-crinkles.jpg"
+      />
+      <div
+        className="absolute inset-0 bg-mang-brown/55"
+        aria-hidden
+      />
+      <div className="relative z-10 flex min-h-[78vh] flex-col items-center justify-center px-6 text-center text-white">
+        <h2 className="display-hero max-w-[14ch] text-[clamp(2.75rem,7vw,5.5rem)] text-white text-balance">
           {content.ctaTitle}
         </h2>
-        <p className="text-[13px] sm:text-base italic text-mang-tan max-w-[310px] sm:max-w-md mx-auto leading-[18px] sm:leading-relaxed">
+        <p className="mt-5 max-w-md text-[15px] leading-7 text-white/90">
           {content.ctaBody}
         </p>
-        <Button href="/shop" variant="yellow" pop size="lg">
-          {content.ctaButtonText}
-        </Button>
+        <div className="mt-8">
+          <Button href="/shop" variant="yellow" pop size="lg">
+            {content.ctaButtonText}
+          </Button>
+        </div>
       </div>
     </section>
   );

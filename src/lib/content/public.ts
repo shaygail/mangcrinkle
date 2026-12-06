@@ -6,7 +6,7 @@ import {
 import { fallbackProducts } from "@/data/products";
 import { fallbackShopPage } from "@/data/shop-page";
 import { fallbackStorefrontCopy } from "@/data/storefront-copy";
-import { fallbackStoreOutlet } from "@/data/store-outlet";
+import { fallbackStoreOutlet, publicOutlet } from "@/data/store-outlet";
 import {
   getPublishedCopy,
   getPublishedHomepage,
@@ -56,8 +56,10 @@ export async function getStorefrontCopy() {
 }
 
 export async function getStoreOutlet() {
-  if (!isSupabaseConfigured()) return fallbackStoreOutlet;
-  return fillFromFallback(await getPublishedOutlet(), fallbackStoreOutlet);
+  if (!isSupabaseConfigured()) return publicOutlet(fallbackStoreOutlet);
+  return publicOutlet(
+    fillFromFallback(await getPublishedOutlet(), fallbackStoreOutlet)
+  );
 }
 
 export async function getTestimonials() {

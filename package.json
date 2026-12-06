@@ -13,7 +13,7 @@
     "db:studio": "drizzle-kit studio",
     "cms:hash-password": "tsx scripts/hash-cms-password.ts",
     "cms:seed": "tsx scripts/seed-supabase.ts",
-    "test": "node --import tsx --test src/lib/supabase/menu.test.ts src/data/shop-sections.test.ts"
+    "test": "node --import tsx --test src/lib/supabase/menu.test.ts src/data/shop-sections.test.ts src/lib/pickup.test.ts src/lib/images.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

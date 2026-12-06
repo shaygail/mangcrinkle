@@ -39,6 +39,7 @@ interface CartContextType {
   clearCart: () => void;
   itemCount: number;
   subtotal: number;
+  hydrated: boolean;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -81,6 +82,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const addItem = useCallback(
     (product: Product, quantity = 1, options?: AddItemOptions) => {
       if (product.available === false) return;
+      if (isDrink(product)) return;
 
       const milk: MilkType | undefined = isDrink(product)
         ? (options?.milk ?? "whole")
@@ -228,6 +230,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         clearCart,
         itemCount,
         subtotal,
+        hydrated: isHydrated,
       }}
     >
       {children}
@@ -241,4 +244,8 @@ export function useCart() {
     throw new Error("useCart must be used within a CartProvider");
   }
   return context;
+}
+
+export function useCartOptional() {
+  return useContext(CartContext);
 }

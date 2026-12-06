@@ -6,13 +6,17 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useProducts } from "@/context/ProductsContext";
 import { getBestSellers } from "@/data/products";
-import { getProductPlaceholder } from "@/lib/images";
+import { resolveProductImage } from "@/lib/images";
 import {
   buildPickupSummary,
   formatPickupDate,
+  defaultPickupSession,
   loadPickupSession,
   savePickupSession,
 } from "@/lib/order-session";
+import { firstOpenDay, openWindows } from "@/lib/pickup";
+import { confirmPickupLabel } from "@/data/storefront-copy";
+import PickupPlace from "@/components/PickupPlace";
 import {
   formatPackSelectionsSummary,
   getItemUnitPrice,
@@ -45,16 +49,14 @@ export default function CartPageClient({
     updatePackSelections,
     subtotal,
     itemCount,
+    hydrated,
   } = useCart();
 
   const pickupWindows = outlet.pickupWindows;
+  const initialPickup = defaultPickupSession(pickupWindows);
   const [expandedPackLine, setExpandedPackLine] = useState<string | null>(null);
-  const [pickupDay, setPickupDay] = useState(0);
-  const [pickupTime, setPickupTime] = useState<string>(
-    pickupWindows[Math.min(4, Math.max(0, pickupWindows.length - 1))] ??
-      pickupWindows[0] ??
-      ""
-  );
+  const [pickupDay, setPickupDay] = useState(initialPickup.dayOffset);
+  const [pickupTime, setPickupTime] = useState(initialPickup.time);
   const [promo, setPromo] = useState("");
   const [promoApplied, setPromoApplied] = useState(false);
   const [ready, setReady] = useState(false);
@@ -75,6 +77,17 @@ export default function CartPageClient({
 
   useEffect(() => {
     if (!ready) return;
+    const open = openWindows(pickupWindows, pickupDay);
+    if (open.length === 0) {
+      const nextDay = firstOpenDay(pickupWindows);
+      if (nextDay !== pickupDay) setPickupDay(nextDay);
+      return;
+    }
+    if (!open.includes(pickupTime)) setPickupTime(open[0] ?? "");
+  }, [ready, pickupDay, pickupTime, pickupWindows]);
+
+  useEffect(() => {
+    if (!ready) return;
     savePickupSession({
       dayOffset: pickupDay,
       time: pickupTime,
@@ -88,7 +101,13 @@ export default function CartPageClient({
       ? expandedPackLine
       : null;
 
+  const dayChoices = [0, 1, 2].filter(
+    (day) => openWindows(pickupWindows, day).length > 0
+  );
+  const timesForDay = openWindows(pickupWindows, pickupDay);
+
   const goCheckout = () => {
+    if (!timesForDay.includes(pickupTime)) return;
     savePickupSession({
       dayOffset: pickupDay,
       time: pickupTime,
@@ -98,18 +117,23 @@ export default function CartPageClient({
     router.push("/checkout");
   };
 
+  if (!hydrated) {
+    return (
+      <div className="bg-mang-cream-light min-h-[50vh] flex items-center justify-center">
+        <p className="text-sm text-mang-brown-mid">Loading your box…</p>
+      </div>
+    );
+  }
+
   if (items.length === 0) {
     return (
       <div className="bg-mang-cream-light">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-20 py-12 lg:py-16 space-y-12">
-          <div className="bg-mang-cream border-2 border-mang-brown rounded-[20px] p-8 sm:p-10 text-center shadow-[3px_3px_0_rgba(61,36,23,0.12)] max-w-3xl mx-auto">
-            <div className="mx-auto mb-5 flex size-[140px] items-center justify-center rounded-2xl border-2 border-mang-brown bg-mang-tan text-4xl">
-              🍪✨
-            </div>
-            <h1 className="menu-title-3d text-4xl sm:text-[42px] mb-3">
+          <div className="max-w-3xl">
+            <h1 className="menu-title-3d text-5xl sm:text-6xl mb-4">
               {copy.cartEmptyTitle}
             </h1>
-            <p className="text-sm italic text-mang-brown-mid max-w-md mx-auto mb-8">
+            <p className="mb-8 max-w-md text-sm leading-6 text-mang-brown-mid">
               {copy.cartEmptyBody}
             </p>
             <Button href="/shop" variant="yellow" pop className="min-w-[280px]">
@@ -163,14 +187,14 @@ export default function CartPageClient({
                 return (
                   <li
                     key={item.lineId}
-                    className="bg-white border-2 border-mang-brown rounded-2xl p-4 shadow-[3px_3px_0_rgba(61,36,23,0.12)]"
+                    className="bg-white border border-mang-brown/10 p-4 "
                   >
                     <div className="flex gap-4 items-start sm:items-center">
                       <div className="relative size-[80px] sm:size-[100px] shrink-0 rounded-[10px] overflow-hidden border-[1.5px] border-mang-brown bg-mang-tan">
                         <ProductImage
-                          src={item.product.image}
+                          src={resolveProductImage(item.product)}
                           alt={item.product.name}
-                          fallback={getProductPlaceholder(item.product)}
+                          fallback={resolveProductImage(item.product)}
                           fill
                           className="object-cover"
                           sizes="100px"
@@ -180,7 +204,7 @@ export default function CartPageClient({
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             {item.product.badge && (
-                              <span className="inline-block mb-1 bg-mang-orange-bright border border-mang-brown text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded">
+                              <span className="inline-block mb-1 bg-mang-orange-bright border border-mang-brown text-xs font-extrabold uppercase px-1.5 py-0.5 rounded">
                                 {item.product.badge}
                               </span>
                             )}
@@ -265,7 +289,7 @@ export default function CartPageClient({
                           <div className="mt-3 max-w-xs">
                             <label
                               htmlFor={`milk-page-${item.lineId}`}
-                              className="text-[10px] font-bold uppercase tracking-wider text-mang-brown/60 block mb-1"
+                              className="text-xs font-bold uppercase tracking-wider text-mang-brown-mid block mb-1"
                             >
                               Milk
                             </label>
@@ -292,7 +316,7 @@ export default function CartPageClient({
                         <button
                           type="button"
                           onClick={() => removeItem(item.lineId)}
-                          className="mt-2 text-xs text-mang-brown/50 hover:text-mang-brown underline"
+                          className="mt-2 text-sm text-mang-brown-mid hover:text-mang-brown underline"
                         >
                           Remove
                         </button>
@@ -312,7 +336,7 @@ export default function CartPageClient({
                   setPromoApplied(false);
                 }}
                 placeholder="Promo code"
-                className="flex-1 min-h-12 rounded-full border-2 border-mang-brown bg-white px-4 text-sm text-mang-brown focus:outline-none"
+                className="flex-1 min-h-12 border-2 border-mang-brown bg-white px-4 text-sm text-mang-brown placeholder:text-mang-brown-mid focus:outline-none"
               />
               <button
                 type="button"
@@ -321,7 +345,7 @@ export default function CartPageClient({
                     promo.trim().toUpperCase() === "CRINKLELOVE20"
                   )
                 }
-                className="shrink-0 min-h-12 px-6 rounded-full border-2 border-mang-brown bg-mang-tan text-[13px] font-extrabold uppercase text-mang-brown"
+                className="shrink-0 min-h-12 px-6 border-2 border-mang-brown bg-mang-tan text-[13px] font-extrabold uppercase text-mang-brown"
               >
                 Apply Promo
               </button>
@@ -336,31 +360,23 @@ export default function CartPageClient({
 
           {/* Right: sidebar */}
           <aside className="w-full lg:w-[400px] shrink-0 space-y-6 lg:sticky lg:top-28">
-            <div className="bg-mang-cream border-2 border-mang-brown rounded-2xl p-5 space-y-4 shadow-[3px_3px_0_rgba(61,36,23,0.12)]">
+            <div className="bg-mang-cream border border-mang-brown/10 p-5 space-y-4 ">
               <p className="menu-title-3d text-2xl flex items-center gap-2">
                 <span aria-hidden>📍</span> Select Pickup Schedule
               </p>
-              <div className="bg-white border-[1.5px] border-mang-brown rounded-lg p-3">
-                <p className="text-[11px] font-extrabold uppercase text-mang-brown-mid">
-                  Store Outlet
-                </p>
-                <p className="font-bold text-sm text-mang-brown">
-                  {outlet.cartLabel}
-                </p>
-                <p className="text-xs text-mang-brown-mid">{outlet.hours}</p>
-                {outlet.address ? (
-                  <p className="text-xs text-mang-brown-mid mt-1">
-                    {outlet.address}
-                  </p>
-                ) : null}
-              </div>
+              <PickupPlace outlet={outlet} />
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5">
                 <select
                   value={pickupDay}
-                  onChange={(e) => setPickupDay(Number(e.target.value))}
+                  onChange={(e) => {
+                    const day = Number(e.target.value);
+                    const open = openWindows(pickupWindows, day);
+                    setPickupDay(day);
+                    if (!open.includes(pickupTime)) setPickupTime(open[0] ?? "");
+                  }}
                   className="min-h-11 rounded-lg border-[1.5px] border-mang-brown bg-white px-3 text-sm font-bold text-mang-brown"
                 >
-                  {[0, 1, 2].map((d) => (
+                  {dayChoices.map((d) => (
                     <option key={d} value={d}>
                       {formatPickupDate(d)}
                     </option>
@@ -371,7 +387,7 @@ export default function CartPageClient({
                   onChange={(e) => setPickupTime(e.target.value)}
                   className="min-h-11 rounded-lg border-[1.5px] border-mang-brown bg-white px-3 text-sm font-bold text-mang-brown"
                 >
-                  {pickupWindows.map((t) => (
+                  {timesForDay.map((t) => (
                     <option key={t} value={t}>
                       {t}
                     </option>
@@ -380,7 +396,7 @@ export default function CartPageClient({
               </div>
             </div>
 
-            <div className="bg-mang-cream border-2 border-mang-brown rounded-[20px] p-6 space-y-3.5 shadow-[3px_3px_0_rgba(61,36,23,0.12)]">
+            <div className="bg-mang-cream border border-mang-brown/10 p-6 space-y-3.5 ">
               <p className="menu-title-3d text-[28px] leading-none">
                 Order Summary
               </p>
@@ -400,12 +416,18 @@ export default function CartPageClient({
                   ${subtotal.toFixed(2)}
                 </span>
               </div>
-              <Button variant="yellow" pop fullWidth onClick={goCheckout}>
-                {copy.cartCheckoutCta}
+              <Button
+                variant="yellow"
+                pop
+                fullWidth
+                onClick={goCheckout}
+                disabled={!timesForDay.includes(pickupTime)}
+              >
+                {confirmPickupLabel(copy.cartCheckoutCta)}
               </Button>
               <Link
                 href="/shop"
-                className="block text-center text-sm text-mang-brown/60 hover:text-mang-brown underline"
+                className="block text-center text-sm text-mang-brown-mid hover:text-mang-brown underline"
               >
                 Continue Shopping
               </Link>

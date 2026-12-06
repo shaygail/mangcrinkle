@@ -31,7 +31,7 @@ export default async function StorefrontLayout({
     <ProductsProvider initialProducts={products}>
       <CartProvider>
         <AnnouncementBar text={homepage.announcementText} />
-        <Header />
+        <Header brand={homepage.heroTitle} />
         <main className="flex-1">{children}</main>
         <Footer />
       </CartProvider>

@@ -43,114 +43,51 @@ export default function ShopContent({
   return (
     <div className="bg-mang-cream-light min-h-screen">
       {/* Shop header — Figma 32:177 */}
-      <section className="bg-mang-cream border-y border-mang-tan pt-8 pb-4 sm:pt-10 lg:py-14 px-5 text-center">
-        <p className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-mang-brown-mid mb-2">
-          {content.subtitle}
-        </p>
-        <h1 className="menu-logo text-[42px] sm:text-5xl lg:text-[64px] leading-none mb-2">
-          {content.title}
-        </h1>
-        <p className="text-mang-brown-mid text-[13px] lg:text-base italic max-w-md lg:max-w-2xl mx-auto leading-relaxed">
-          {content.description}
-        </p>
-      </section>
-
-      {/* Category filters */}
-      <section className="sticky top-14 sm:top-16 lg:top-[73px] z-30 bg-mang-cream-light/95 backdrop-blur-sm border-b border-mang-tan py-3.5 px-4">
-        <div className="lg:hidden flex gap-2 items-center overflow-x-auto scrollbar-none">
-          {filters.map((filter) => (
-            <Link
-              key={filter.id}
-              href={
-                filter.id === "all" ? "/shop" : `/shop?category=${filter.id}`
-              }
-              scroll={false}
-              className={`inline-flex items-center min-h-11 px-3.5 py-2.5 rounded-full text-[12px] uppercase tracking-wide whitespace-nowrap transition-colors ${
-                activeFilter === filter.id
-                  ? "bg-mang-cream border-2 border-mang-brown text-mang-brown font-extrabold"
-                  : "bg-mang-cream-light border border-mang-tan text-mang-brown-mid font-bold"
-              }`}
-            >
-              {filter.label}
-            </Link>
-          ))}
-        </div>
-
-        <div className="hidden lg:flex max-w-7xl mx-auto gap-2 items-center overflow-x-auto">
-          <span className="text-[13px] font-extrabold uppercase tracking-wide text-mang-brown-mid shrink-0 mr-1">
-            Filter by:
-          </span>
-          {filters.map((filter) => (
-            <Link
-              key={filter.id}
-              href={
-                filter.id === "all" ? "/shop" : `/shop?category=${filter.id}`
-              }
-              scroll={false}
-              className={`inline-flex items-center min-h-11 px-4 py-2.5 rounded-full text-[12px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-colors ${
-                activeFilter === filter.id
-                  ? "bg-mang-cream border-2 border-mang-brown text-mang-brown"
-                  : "bg-mang-cream-light border border-mang-tan text-mang-brown-mid hover:border-mang-brown"
-              }`}
-            >
-              {filter.label}
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Mobile: same sections as desktop, full-width cards (Figma 32:190) */}
-      <div className="lg:hidden px-4 pt-6 pb-8 space-y-10">
-        {visibleSections.map((section) => {
-          const sectionProducts = getProductsForSection(products, section.id);
-          if (sectionProducts.length === 0) return null;
-
-          return (
-            <section key={section.id}>
-              <div className="mb-4">
-                <h2 className="menu-title-3d text-[32px] leading-none mb-1.5">
-                  {section.title}
-                </h2>
-                <p className="text-[13px] italic text-mang-brown-mid leading-5">
-                  {section.subtitle}
-                </p>
-              </div>
-              <div className="space-y-6">
-                {sectionProducts.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    shopMobile
-                    onAdded={(name) => setAddedItem(name)}
-                  />
-                ))}
-              </div>
-            </section>
-          );
-        })}
-        {visibleSections.every(
-          (section) =>
-            getProductsForSection(products, section.id).length === 0
-        ) && (
-          <p className="text-center text-sm text-mang-brown-mid py-10">
-            No products in this category yet.
+      <section className="px-6 sm:px-12 lg:px-20 pt-14 pb-8 sm:pt-20">
+        <div className="mx-auto max-w-6xl">
+          <p className="tracked-label text-mang-brown-mid">{content.subtitle}</p>
+          <h1 className="menu-title-3d mt-4 text-6xl sm:text-7xl lg:text-8xl">
+            {content.title}
+          </h1>
+          <p className="mt-5 max-w-xl text-[15px] leading-7 text-mang-brown-mid">
+            {content.description}
           </p>
-        )}
-      </div>
+        </div>
+      </section>
 
-      {/* Desktop: sectioned grids */}
-      <div className="hidden lg:block max-w-7xl mx-auto px-5 sm:px-8 lg:px-20 py-10 lg:py-14 space-y-14 lg:space-y-20">
+      <section className="sticky top-[4.5rem] z-30 border-y border-mang-brown/10 bg-mang-cream-light px-6 sm:px-12 lg:px-20">
+        <div className="mx-auto flex max-w-6xl flex-wrap gap-2 py-3">
+          {filters.map((filter) => (
+            <Link
+              key={filter.id}
+              href={
+                filter.id === "all" ? "/shop" : `/shop?category=${filter.id}`
+              }
+              scroll={false}
+              className={`inline-flex min-h-11 items-center px-3.5 text-xs font-medium uppercase tracking-[0.12em] transition-colors ${
+                activeFilter === filter.id
+                  ? "bg-mang-brown text-mang-cream"
+                  : "border border-mang-brown/15 text-mang-brown-mid hover:text-mang-brown"
+              }`}
+            >
+              {filter.label}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-6xl space-y-16 px-6 py-12 sm:px-12 sm:py-16 lg:px-20 lg:space-y-24">
         {visibleSections.map((section) => {
           const sectionProducts = getProductsForSection(products, section.id);
           if (sectionProducts.length === 0) return null;
 
           return (
             <section key={section.id} id={section.id}>
-              <div className="mb-6 lg:mb-8">
-                <h2 className="menu-title-3d text-3xl lg:text-4xl mb-2">
+              <div className="mb-8">
+                <h2 className="menu-title-3d text-4xl sm:text-5xl">
                   {section.title}
                 </h2>
-                <p className="text-mang-brown-mid text-sm lg:text-base italic">
+                <p className="mt-3 max-w-xl text-[15px] leading-7 text-mang-brown-mid">
                   {section.subtitle}
                 </p>
               </div>
@@ -161,7 +98,7 @@ export default function ShopContent({
                   onAdded={(name) => setAddedItem(name)}
                 />
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-14">
                   {sectionProducts.map((product) => (
                     <ProductCard
                       key={product.id}
@@ -174,25 +111,39 @@ export default function ShopContent({
             </section>
           );
         })}
+        {visibleSections.every(
+          (section) =>
+            getProductsForSection(products, section.id).length === 0
+        ) && (
+          <p className="py-10 text-sm text-mang-brown-mid">
+            No products in this category yet.
+          </p>
+        )}
       </div>
 
       {/* How to order — Figma 34:478 */}
-      <section className="bg-mang-cream border-y border-mang-tan px-6 py-8 text-center">
-        <p className="text-[12px] font-extrabold uppercase tracking-[0.15em] text-mang-brown-mid mb-1.5">
+      <section className="border-t border-mang-brown/10 px-6 py-16 sm:px-12 lg:px-20">
+        <div className="mx-auto max-w-6xl">
+        <p className="tracked-label text-mang-brown-mid">
           {content.howToOrderEyebrow}
         </p>
-        <h2 className="menu-title-3d text-[36px] leading-none mb-1.5">
+        <h2 className="menu-title-3d mt-4 text-4xl sm:text-5xl">
           {content.howToOrderTitle}
         </h2>
-        <p className="text-[13px] italic text-mang-brown-mid">
+        <p className="mt-3 text-[15px] text-mang-brown-mid">
           {content.howToOrderBody}
         </p>
         <Link
-          href={sanitizeHref(content.howToOrderLinkHref, "/#order")}
-          className="hidden lg:inline-flex mt-5 min-h-11 items-center text-sm font-bold text-mang-brown underline underline-offset-4"
+          href={
+            sanitizeHref(content.howToOrderLinkHref, "/pickup") === "/#order"
+              ? "/pickup"
+              : sanitizeHref(content.howToOrderLinkHref, "/pickup")
+          }
+          className="mt-6 inline-flex min-h-11 items-center text-[11px] font-medium uppercase tracking-[0.2em] text-mang-brown underline underline-offset-4"
         >
           {content.howToOrderLinkText}
         </Link>
+        </div>
       </section>
 
       <AddedToCartDialog

@@ -2,100 +2,127 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useCart } from "@/context/CartContext";
 
-const desktopLinks = [
-  { href: "/shop", label: "Shop All" },
-  { href: "/", label: "Our Story" },
-  { href: "/#order", label: "Pickup Guide" },
+const links = [
+  { href: "/", label: "Home" },
+  { href: "/shop", label: "Shop" },
+  { href: "/#story", label: "Story" },
+  { href: "/pickup", label: "Pickup" },
 ];
 
-export default function Header() {
+function isActive(pathname: string, href: string) {
+  if (href === "/") return pathname === "/";
+  if (href.startsWith("/#")) return false;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export default function Header({
+  brand = "Mang Crinkle",
+}: {
+  brand?: string;
+}) {
   const { itemCount } = useCart();
   const pathname = usePathname();
-  const isProductDetail = /^\/shop\/[^/]+$/.test(pathname);
+  const [open, setOpen] = useState(false);
+  const isProductDetail = /^\/shop\/[^/]+$/.test(pathname) && !pathname.startsWith("/shop/build");
 
-  const boxButton = (
-    className?: string
-  ) => (
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  const box = (
     <Link
       href="/cart"
-      className={
-        className ??
-        "inline-flex items-center gap-2 min-h-11 px-4 py-2.5 rounded-full bg-mang-brown text-mang-cream text-[12px] sm:text-[13px] font-bold shadow-[0_3px_0_rgba(61,36,24,0.2)] hover:bg-mang-brown-mid transition-colors"
-      }
+      className="inline-flex min-h-11 items-center gap-2 px-1 text-xs font-medium uppercase tracking-[0.18em] text-mang-brown-mid hover:text-mang-brown transition-colors"
       aria-label={`Open box${itemCount > 0 ? `, ${itemCount} items` : ""}`}
     >
-      <span aria-hidden>🛒</span>
-      <span>Box ({itemCount})</span>
+      Box
+      <span className="inline-flex size-6 items-center justify-center rounded-full border border-mang-brown/25 text-xs tracking-normal text-mang-brown">
+        {itemCount}
+      </span>
     </Link>
   );
 
   return (
-    <>
-      {/* Mobile PDP header — Figma 32:296 */}
-      {isProductDetail && (
-        <header className="lg:hidden sticky top-0 z-50 bg-mang-cream-light">
-          <div className="flex items-center justify-between gap-2 px-5 py-3.5">
+    <header className="sticky top-0 z-50">
+      {open && (
+        <div
+          id="site-menu"
+          className="lg:hidden fixed inset-0 z-0 bg-mang-cream-light px-8 pt-36"
+        >
+          <nav className="flex flex-col" aria-label="Mobile">
+            {links.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="border-b border-mang-brown/10 py-4 text-4xl font-extrabold uppercase tracking-tight text-mang-brown"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      )}
+      <div className="relative z-10 border-b border-mang-brown/10 bg-mang-cream-light/95">
+      <div className="flex min-h-[4.5rem] items-center justify-between gap-4 px-5 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-12">
+        <Link
+          href="/"
+          className="shrink-0 py-2 text-[12px] sm:text-[13px] font-bold uppercase tracking-[0.18em] sm:tracking-[0.34em] text-mang-brown whitespace-nowrap"
+        >
+          {brand}
+        </Link>
+
+        <nav className="hidden lg:flex items-center gap-8" aria-label="Primary">
+          {links.map((link) => {
+            const active = isActive(pathname, link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={`inline-flex min-h-11 items-center text-xs font-medium uppercase tracking-[0.18em] border-b pb-0.5 transition-colors ${
+                  active
+                    ? "border-mang-brown text-mang-brown"
+                    : "border-transparent text-mang-brown-mid hover:text-mang-brown hover:border-mang-brown"
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="justify-self-end flex items-center gap-5">
+          {isProductDetail && (
             <Link
               href="/shop"
-              className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-mang-brown bg-mang-cream px-2.5 text-[14px] font-bold uppercase text-mang-brown shadow-[0_2px_0_rgba(61,36,24,0.15)] shrink-0"
+              className="lg:hidden text-[11px] font-medium uppercase tracking-[0.22em] text-mang-brown-mid hover:text-mang-brown"
             >
-              ← Back to shop
+              Back
             </Link>
-            <Link
-              href="/"
-              className="menu-logo text-2xl leading-none tracking-wide text-mang-brown text-center min-w-0"
-            >
-              Mang Crinkle
-            </Link>
-            {boxButton("inline-flex items-center gap-2 min-h-11 px-4 py-2.5 rounded-full bg-mang-brown text-mang-cream text-[12px] font-bold shadow-[0_3px_0_rgba(61,36,24,0.2)] shrink-0")}
-          </div>
-        </header>
-      )}
-
-      {/* Default site header (hidden on mobile PDP) */}
-      <header
-        className={`sticky top-0 z-50 bg-mang-cream-light border-b border-mang-cream ${
-          isProductDetail ? "hidden lg:block" : ""
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-20">
-          <div className="flex items-center justify-between h-14 sm:h-16 lg:h-[73px]">
-            <Link href="/" className="min-w-0">
-              <span className="menu-logo text-2xl sm:text-[28px] lg:text-[32px] leading-none block tracking-wide">
-                Mang Crinkle
-              </span>
-              <span className="text-[11px] sm:text-[12px] font-bold uppercase tracking-[0.12em] text-mang-brown-mid leading-none block mt-0.5">
-                Made to Crave
-              </span>
-            </Link>
-
-            <div className="flex items-center gap-3 sm:gap-4 lg:gap-5">
-              <nav className="hidden lg:flex items-center gap-6">
-                {desktopLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className="text-sm font-semibold uppercase tracking-wide text-mang-brown-mid hover:text-mang-brown transition-colors"
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-              </nav>
-
-              <Link
-                href="/shop"
-                className="hidden sm:inline-flex items-center min-h-11 px-4 py-2.5 rounded-full border-[1.5px] border-mang-brown bg-mang-cream text-[13px] font-bold text-mang-brown hover:bg-mang-tan transition-colors"
-              >
-                Menu
-              </Link>
-
-              {boxButton()}
-            </div>
-          </div>
+          )}
+          {box}
+          <button
+            type="button"
+            className="lg:hidden inline-flex min-h-11 items-center px-1 text-xs font-medium uppercase tracking-[0.18em] text-mang-brown"
+            aria-expanded={open}
+            aria-controls="site-menu"
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? "Close" : "Menu"}
+          </button>
         </div>
-      </header>
-    </>
+      </div>
+      </div>
+    </header>
   );
 }

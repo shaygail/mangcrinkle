@@ -1,12 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Product } from "@/types";
-import { isConfigurablePack, isDrink } from "@/lib/cart";
-import { flavourSwatch, getProductPlaceholder } from "@/lib/images";
+import { isDrink, isPack } from "@/lib/cart";
+import { resolveProductImage } from "@/lib/images";
 import { shopProductNote } from "@/data/products";
 import ProductImage from "@/components/ProductImage";
 import Button from "@/components/Button";
+import { useCartOptional } from "@/context/CartContext";
 
 interface ProductCardProps {
   product: Product;
@@ -19,53 +21,45 @@ interface ProductCardProps {
 
 export default function ProductCard({
   product,
+  onAdded,
   compact = false,
   shopMobile = false,
 }: ProductCardProps) {
-  const configurablePack = isConfigurablePack(product);
-  const resolvedImage = product.image || getProductPlaceholder(product);
+  const cart = useCartOptional();
+  const [added, setAdded] = useState(false);
+  const resolvedImage = resolveProductImage(product);
   const temporaryDrink = resolvedImage.includes("/placeholders/iced-");
-  const swatch = resolvedImage.endsWith(".svg") ? flavourSwatch(product) : null;
   const soldOut = product.available === false;
   const note = shopProductNote(product);
-  const productHref = configurablePack
+  const eventOnly = isDrink(product);
+  const buildable = isPack(product);
+  const productHref = buildable
     ? `/shop/build/${product.id}`
     : `/shop/${product.id}`;
 
-  const ctaLabel = configurablePack
-    ? shopMobile
-      ? "+ Add to Box"
-      : "Choose Flavours"
-    : isDrink(product)
-      ? shopMobile
-        ? "+ Add to Box"
-        : "Choose Options"
-      : "+ Add to Box";
+  const addSingle = () => {
+    if (!cart) return;
+    cart.addItem(product, 1, { openCart: false });
+    setAdded(true);
+    onAdded?.(product.name);
+  };
 
   return (
-    <article
-      className={`group flex flex-col overflow-hidden h-full rounded-2xl ${
-        compact
-          ? "bg-mang-cream-light border-2 border-mang-cream shadow-[2px_2px_0_rgba(61,36,23,0.1)]"
-          : "bg-mang-cream-light border-2 border-mang-brown shadow-[3px_3px_0_rgba(61,36,23,0.14)]"
-      }`}
-    >
+    <article className="group flex h-full flex-col">
       <Link
         href={productHref}
-        className={`relative w-full shrink-0 overflow-hidden bg-mang-cream block ${
+        className={`relative block w-full shrink-0 overflow-hidden bg-mang-cream ${
           temporaryDrink
             ? "h-[280px]"
             : compact
-              ? "h-[130px]"
-              : shopMobile
-                ? "h-[180px]"
-                : "h-[180px] sm:h-[220px] lg:h-[260px]"
+              ? "aspect-[4/5]"
+              : "aspect-[4/3]"
         }`}
       >
         <ProductImage
-          src={product.image}
+          src={resolvedImage}
           alt={product.name}
-          fallback={getProductPlaceholder(product)}
+          fallback={resolvedImage}
           fill
           className={
             temporaryDrink
@@ -81,28 +75,13 @@ export default function ProductCard({
           }
         />
         {product.badge && (
-          <span className="absolute top-3 left-3 z-[1] bg-mang-orange-bright text-mang-brown text-[12px] font-extrabold px-3 py-1.5 rounded-full uppercase border-[1.5px] border-mang-brown">
+          <span className="absolute top-3 left-3 z-[1] bg-mang-cream-light/95 px-2.5 py-1 text-xs font-medium uppercase tracking-[0.14em] text-mang-brown">
             {product.badge}
           </span>
         )}
-        {swatch ? (
-          <span
-            aria-hidden
-            className="absolute bottom-3 right-3 z-[1] size-4 rounded-full border-2 border-mang-cream-light shadow-[1px_1px_0_#3d2418]"
-            style={{ backgroundColor: swatch }}
-          />
-        ) : null}
       </Link>
 
-      <div
-        className={`flex flex-col flex-1 min-w-0 ${
-          compact
-            ? "p-3 gap-2"
-            : shopMobile
-              ? "p-4 gap-2.5"
-              : "p-4 sm:p-5 lg:p-6 gap-3"
-        }`}
-      >
+      <div className="flex min-w-0 flex-1 flex-col gap-2 pt-4">
         {shopMobile ? (
           <div className="flex flex-col gap-1">
             <div className="flex items-start justify-between gap-3">
@@ -155,7 +134,7 @@ export default function ProductCard({
                     : "font-bold text-mang-brown text-base sm:text-lg"
                 }`}
               >
-                {configurablePack ? "from " : ""}${product.price.toFixed(2)}
+                {buildable ? "from " : ""}${product.price.toFixed(2)}
               </p>
             </div>
 
@@ -173,21 +152,46 @@ export default function ProductCard({
         )}
 
         {soldOut ? (
-          <span className="mt-auto inline-flex min-h-11 items-center justify-center border border-mang-brown/30 bg-mang-tan px-4 text-[12px] font-extrabold uppercase tracking-[0.14em] text-mang-brown-mid">
+          <span className="mt-auto inline-flex min-h-11 items-center text-xs font-medium uppercase tracking-[0.14em] text-mang-brown-mid">
             Sold out
           </span>
+        ) : eventOnly ? null : buildable ? (
+          <Button
+            href={productHref}
+            variant="yellow"
+            pop
+            fullWidth
+            className={`mt-auto relative z-[1] min-h-11 text-xs ${
+              compact ? "" : "sm:text-sm"
+            }`}
+          >
+            Build
+          </Button>
+        ) : cart ? (
+          <Button
+            type="button"
+            variant="yellow"
+            pop
+            fullWidth
+            className={`mt-auto relative z-[1] min-h-11 text-xs ${
+              compact ? "" : "sm:text-sm"
+            }`}
+            onClick={addSingle}
+          >
+            {added ? "Added" : "Add"}
+          </Button>
         ) : (
-        <Button
-          href={productHref}
-          variant="yellow"
-          pop
-          fullWidth
-          className={`mt-auto relative z-[1] min-h-11 text-[12px] ${
-            compact ? "" : "sm:text-sm"
-          }`}
-        >
-          {ctaLabel}
-        </Button>
+          <Button
+            href={productHref}
+            variant="yellow"
+            pop
+            fullWidth
+            className={`mt-auto relative z-[1] min-h-11 text-xs ${
+              compact ? "" : "sm:text-sm"
+            }`}
+          >
+            Add
+          </Button>
         )}
       </div>
     </article>

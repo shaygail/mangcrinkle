@@ -9,30 +9,124 @@ export const PLACEHOLDERS = {
   hero: "/images/figma/hero-crinkles.jpg",
 } as const;
 
-export function getProductPlaceholder(product: Product): string {
-  switch (product.category) {
-    case "crinkle-pack":
-      return PLACEHOLDERS.pack;
-    case "limited":
-    case "lava":
-      return product.id.includes("ube")
-        ? "/images/lava/ube.jpeg"
-        : "/images/lava/choco.jpeg";
-    case "hot-drink":
-      return PLACEHOLDERS.drinkHot;
-    case "iced-drink": {
-      const name = `${product.id} ${product.name}`.toLowerCase();
-      return name.includes("chocolate")
-        ? "/images/placeholders/iced-chocolate.jpg"
-        : "/images/placeholders/iced-citrus.jpg";
-    }
-    default:
-      return PLACEHOLDERS.cookie;
+const GENERIC_ART = new Set<string>([
+  PLACEHOLDERS.cookie,
+  PLACEHOLDERS.drinkHot,
+  PLACEHOLDERS.drinkIced,
+  PLACEHOLDERS.lava,
+  PLACEHOLDERS.pack,
+]);
+
+function haystack(product: Product) {
+  return `${product.id} ${product.name}`.toLowerCase();
+}
+
+function packCount(product: Product, text: string) {
+  if (product.packSize && product.packSize > 0) return product.packSize;
+  const match = text.match(/(\d+)\s*-?\s*pack/);
+  return match ? Number(match[1]) : 3;
+}
+
+/**
+ * Real photos only where we have them. Every other flavour gets its own
+ * drawing so the shop is not one cookie with a coloured dot.
+ */
+export function flavourImage(product: Product): string {
+  const text = haystack(product);
+  const drink =
+    product.category === "hot-drink" ||
+    product.category === "iced-drink" ||
+    /\biced\b/.test(text);
+  const lava = product.category === "lava" || /\blava\b/.test(text);
+  const pack =
+    !drink &&
+    (product.category === "crinkle-pack" ||
+      ((product.packSize ?? 0) > 1 && !lava) ||
+      (/\bpack\b/.test(text) && !lava));
+
+  if (pack) {
+    const count = packCount(product, text);
+    if (count >= 12) return "/images/flavours/pack-12.svg";
+    if (count >= 6) return "/images/flavours/pack-6.svg";
+    return "/images/flavours/pack-3.svg";
   }
+
+  if (lava && text.includes("ube")) return "/images/lava/ube.jpeg";
+  if (lava && (text.includes("choco") || text.includes("champorado"))) {
+    return "/images/lava/choco.jpeg";
+  }
+  if (lava && text.includes("mango")) return "/images/flavours/mango.svg";
+
+  if (drink) {
+    if (text.includes("calamansi") || text.includes("citrus")) {
+      return "/images/placeholders/iced-citrus.jpg";
+    }
+    if (text.includes("ube") && text.includes("matcha")) {
+      return "/images/flavours/iced-ube-matcha.svg";
+    }
+    if (text.includes("ube")) return "/images/flavours/iced-ube.svg";
+    if (text.includes("matcha")) return "/images/flavours/iced-matcha.svg";
+    if (
+      text.includes("mocha") ||
+      text.includes("mochaccino") ||
+      text.includes("hot chocolate")
+    ) {
+      return "/images/flavours/hot-mocha.svg";
+    }
+    if (
+      (product.category === "iced-drink" || text.includes("iced")) &&
+      text.includes("chocolate")
+    ) {
+      return "/images/placeholders/iced-chocolate.jpg";
+    }
+    if (text.includes("caramel")) return "/images/flavours/iced-caramel.svg";
+    if (text.includes("hazelnut")) return "/images/flavours/iced-hazelnut.svg";
+    if (text.includes("vanilla")) return "/images/flavours/iced-vanilla.svg";
+    if (
+      text.includes("latte") ||
+      text.includes("cappuccino") ||
+      text.includes("flat white") ||
+      text.includes("flat-white")
+    ) {
+      return product.category === "iced-drink" || text.includes("iced")
+        ? "/images/flavours/iced-latte.svg"
+        : "/images/flavours/hot-milk.svg";
+    }
+    return "/images/flavours/hot-black.svg";
+  }
+
+  if (text.includes("ube") && !text.includes("matcha")) {
+    return "/images/figma/signature-ube.jpg";
+  }
+  if (text.includes("ube") && text.includes("matcha")) {
+    return "/images/flavours/ube-matcha.svg";
+  }
+  if (text.includes("matcha")) return "/images/flavours/matcha.svg";
+  if (text.includes("mint")) return "/images/flavours/mint.svg";
+  if (text.includes("velvet")) return "/images/flavours/red-velvet.svg";
+  if (
+    text.includes("pandan") ||
+    text.includes("buko") ||
+    text.includes("coconut")
+  ) {
+    return "/images/flavours/pandan.svg";
+  }
+  if (text.includes("pistachio") || /\bnuts\b/.test(text)) {
+    return "/images/flavours/pistachio.svg";
+  }
+  if (text.includes("butternut")) return "/images/flavours/butternut.svg";
+  if (text.includes("mango")) return "/images/flavours/mango.svg";
+  return "/images/flavours/chocolate.svg";
+}
+
+export function getProductPlaceholder(product: Product): string {
+  return flavourImage(product);
 }
 
 export function resolveProductImage(product: Product): string {
-  return product.image || getProductPlaceholder(product);
+  const image = product.image?.trim();
+  if (image && !GENERIC_ART.has(image)) return image;
+  return flavourImage(product);
 }
 
 /** Small flavour mark for cards that still use a shared illustration. */

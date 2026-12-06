@@ -1,16 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Bebas_Neue, Open_Sans } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
-const bebasNeue = Bebas_Neue({
-  weight: "400",
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-display",
-});
-
-const openSans = Open_Sans({
-  subsets: ["latin"],
-  variable: "--font-body",
+  variable: "--font-inter",
 });
 
 export const metadata: Metadata = {
@@ -30,7 +24,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${bebasNeue.variable} ${openSans.variable}`}>
+    <html lang="en" className={inter.variable}>
       <body className="min-h-screen flex flex-col antialiased overflow-x-hidden">
         {children}
       </body>

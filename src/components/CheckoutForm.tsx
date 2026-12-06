@@ -6,6 +6,8 @@ import { getItemUnitPrice, isDrink, isPack } from "@/lib/cart";
 import { useProducts } from "@/context/ProductsContext";
 import { OrderItemPayload } from "@/types";
 import Button from "@/components/Button";
+import PickupPlace from "@/components/PickupPlace";
+import type { StoreOutlet } from "@/data/store-outlet";
 
 export type CheckoutSuccessMeta = {
   lines: { name: string; qty: number; total: number }[];
@@ -20,6 +22,7 @@ interface CheckoutFormProps {
   pickupSummary: string;
   submitLabel?: string;
   outletName?: string;
+  outlet?: StoreOutlet;
 }
 
 type PaymentMethod = "bank" | "cash";
@@ -29,7 +32,8 @@ export default function CheckoutForm({
   onSuccess,
   pickupSummary,
   submitLabel = "Place Order",
-  outletName = "Manila Town Kitchen (HQ)",
+  outletName = "Auckland",
+  outlet,
 }: CheckoutFormProps) {
   const { products } = useProducts();
   const { items, subtotal, clearCart } = useCart();
@@ -43,7 +47,7 @@ export default function CheckoutForm({
   const [submitting, setSubmitting] = useState(false);
 
   const paymentLabel =
-    payment === "bank" ? "Bank transfer" : "Cash at pickup";
+    payment === "bank" ? "Bank transfer" : "Upon pickup";
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -133,7 +137,7 @@ export default function CheckoutForm({
 
       <section className="space-y-3">
         <h3 className="menu-title-3d text-xl">1. Contact Information</h3>
-        <div className="bg-mang-cream border-2 border-mang-brown rounded-2xl p-4 sm:p-5 space-y-4 shadow-[3px_3px_0_rgba(61,36,23,0.12)]">
+        <div className="bg-mang-cream border border-mang-brown/10 p-4 sm:p-5 space-y-4 ">
           <div>
             <label htmlFor="checkout-name" className={labelClass}>
               Full Name *
@@ -203,18 +207,20 @@ export default function CheckoutForm({
 
       <section className="space-y-3">
         <h3 className="menu-title-3d text-xl">2. Pickup Schedule</h3>
-        <div className="bg-mang-cream border-2 border-mang-brown rounded-2xl p-4 shadow-[3px_3px_0_rgba(61,36,23,0.12)] space-y-1">
-          <p className="font-bold text-sm text-mang-brown">
-            📍 {outletName}
-          </p>
-          <p className="text-sm text-mang-brown-mid">Date: {pickupSummary}</p>
+        <div className="space-y-3">
+          {outlet ? (
+            <PickupPlace outlet={outlet} />
+          ) : (
+            <p className="font-bold text-sm text-mang-brown">{outletName}</p>
+          )}
+          <p className="text-sm text-mang-brown">Window: {pickupSummary}</p>
         </div>
       </section>
 
       <section className="space-y-3">
         <h3 className="menu-title-3d text-xl">3. Payment Preference</h3>
         <p className="text-xs text-mang-brown-mid -mt-1">
-          Orders are confirmed by email. Pay by bank transfer, or in cash when you pick up.
+          Pay by bank transfer, or when you pick up. Nothing else.
         </p>
         <div className="space-y-2">
           {(
@@ -227,8 +233,8 @@ export default function CheckoutForm({
               },
               {
                 id: "cash" as const,
-                title: "Cash at pickup",
-                desc: "Pay in cash when you collect your box.",
+                title: "Upon pickup",
+                desc: "Pay when you collect your order.",
                 icon: "💵",
               },
             ] as const
@@ -241,7 +247,7 @@ export default function CheckoutForm({
                 onClick={() => setPayment(opt.id)}
                 className={`w-full flex items-center justify-between gap-3 p-4 rounded-xl text-left transition-colors ${
                   selected
-                    ? "bg-mang-cream border-[3px] border-mang-brown shadow-[3px_3px_0_rgba(61,36,23,0.12)]"
+                    ? "bg-mang-cream border-[3px] border-mang-brown "
                     : "bg-mang-cream-light border-[1.5px] border-mang-brown"
                 }`}
               >
@@ -276,7 +282,7 @@ export default function CheckoutForm({
         </div>
       </section>
 
-      <section className="bg-mang-cream border-2 border-mang-brown rounded-2xl p-5 space-y-3 shadow-[3px_3px_0_rgba(61,36,23,0.12)]">
+      <section className="bg-mang-cream border border-mang-brown/10 p-5 space-y-3 ">
         <h3 className="menu-title-3d text-xl">4. Order Summary</h3>
         <ul className="space-y-1.5 text-sm text-mang-brown">
           {items.map((item) => (
@@ -297,7 +303,7 @@ export default function CheckoutForm({
           ))}
         </ul>
         <div className="border-t border-dashed border-mang-brown/30 pt-3 flex justify-between items-center">
-          <span className="menu-title-3d text-lg">Total Charged</span>
+          <span className="menu-title-3d text-lg">Due at pickup</span>
           <span className="font-extrabold text-xl text-mang-brown">
             ${subtotal.toFixed(2)}
           </span>
@@ -318,7 +324,7 @@ export default function CheckoutForm({
         >
           {submitting
             ? "Sending order…"
-            : `🔒 ${submitLabel} • $${subtotal.toFixed(2)}`}
+            : `${submitLabel} • $${subtotal.toFixed(2)}`}
         </Button>
       </section>
 
@@ -326,7 +332,7 @@ export default function CheckoutForm({
         type="button"
         onClick={onBack}
         disabled={submitting}
-        className="w-full min-h-11 text-center text-sm text-mang-brown/60 hover:text-mang-brown underline disabled:opacity-50 py-3"
+        className="w-full min-h-11 text-center text-sm text-mang-brown-mid hover:text-mang-brown underline disabled:opacity-50 py-3"
       >
         Back to box
       </button>

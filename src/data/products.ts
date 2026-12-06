@@ -8,7 +8,7 @@ const packImg = PLACEHOLDERS.pack;
 const lavaUbeImg = "/images/lava/ube.jpeg";
 const lavaChocoImg = "/images/lava/choco.jpeg";
 
-const drinkNote = "Whole milk included. Alternative milk +$1.00 in cart.";
+const drinkNote = "Whole milk. Alternative milk is $1 at the event.";
 
 /**
  * Sample catalogue used by seeds and local helpers. The public shop reads
@@ -420,7 +420,8 @@ export type ShopFilter =
 export type ShopSectionId = Exclude<ShopFilter, "all">;
 
 /** Shown on every drink, including ones that stay on the shop between events. */
-export const EVENT_DRINK_NOTE = "Only available during events";
+export const EVENT_DRINK_NOTE =
+  "Sold only when we’re at an event, not with regular pickup.";
 
 const legacyShopFilters: Record<string, ShopFilter> = {
   packs: "better-by-the-box",
@@ -542,7 +543,6 @@ export function shopSectionIdFor(product: Product): ShopSectionId {
 }
 
 export function shopProductNote(product: Product): string | undefined {
-  if (shopSectionIdFor(product) === "sip-happens") return EVENT_DRINK_NOTE;
   return product.note;
 }
 

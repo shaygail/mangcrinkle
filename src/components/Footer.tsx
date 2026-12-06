@@ -2,36 +2,46 @@ import Link from "next/link";
 import { getHomepage } from "@/lib/content/public";
 import { sanitizeHref } from "@/lib/urls";
 
+function footerHref(label: string, href: string) {
+  const safe = sanitizeHref(href);
+  if (
+    label.toLowerCase().includes("pickup") ||
+    safe === "/#order" ||
+    safe === "#order"
+  ) {
+    return "/pickup";
+  }
+  return safe;
+}
+
 const footerLinkClass =
-  "block min-h-11 py-1.5 flex items-center text-sm text-mang-brown-mid hover:text-mang-brown transition-colors";
+  "block min-h-11 py-1 flex items-center text-sm text-mang-brown-mid hover:text-mang-brown transition-colors";
 
 export default async function Footer() {
   const homepage = await getHomepage();
 
   return (
-    <footer className="bg-mang-cream border-t border-mang-tan text-mang-brown">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-20 pt-10 sm:pt-14 lg:pt-20 pb-10">
-        <div className="flex flex-col lg:flex-row lg:justify-between gap-10 lg:gap-16">
-          <div className="text-center lg:text-left lg:max-w-xs">
-            <span className="menu-logo text-3xl leading-none block">
+    <footer className="border-t border-mang-brown/10 bg-mang-cream-light text-mang-brown">
+      <div className="mx-auto max-w-6xl px-6 sm:px-12 lg:px-20 pt-16 pb-10">
+        <div className="grid gap-12 lg:grid-cols-[1.2fr_2fr] lg:gap-16">
+          <div>
+            <p className="text-[13px] font-bold uppercase tracking-[0.34em]">
               {homepage.heroTitle}
-            </span>
-            <span className="text-[12px] font-bold uppercase tracking-[0.2em] text-mang-brown-mid block mt-1">
+            </p>
+            <p className="tracked-label mt-3 text-mang-brown-mid">
               {homepage.footerTagline}
-            </span>
-            <p className="mt-4 text-sm text-mang-brown-mid leading-relaxed hidden lg:block">
+            </p>
+            <p className="mt-5 max-w-xs text-sm leading-6 text-mang-brown-mid">
               {homepage.siteDescription}
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-6 sm:gap-10 lg:gap-16 text-left">
+          <div className="grid grid-cols-3 gap-6 sm:gap-10">
             <div>
-              <h3 className="font-bold text-[12px] uppercase tracking-wide text-mang-brown mb-3">
-                Menu
-              </h3>
-              <ul className="space-y-1">
+              <h2 className="tracked-label mb-3 text-mang-brown">Menu</h2>
+              <ul>
                 {homepage.footerMenuLinks.map((link) => {
-                  const href = sanitizeHref(link.href);
+                  const href = footerHref(link.label, link.href);
                   return (
                     <li key={`${link.label}-${href}`}>
                       <Link href={href} className={footerLinkClass}>
@@ -43,12 +53,10 @@ export default async function Footer() {
               </ul>
             </div>
             <div>
-              <h3 className="font-bold text-[12px] uppercase tracking-wide text-mang-brown mb-3">
-                Explore
-              </h3>
-              <ul className="space-y-1">
+              <h2 className="tracked-label mb-3 text-mang-brown">Explore</h2>
+              <ul>
                 {homepage.footerExploreLinks.map((link) => {
-                  const href = sanitizeHref(link.href);
+                  const href = footerHref(link.label, link.href);
                   return (
                     <li key={`${link.label}-${href}`}>
                       <Link href={href} className={footerLinkClass}>
@@ -60,17 +68,12 @@ export default async function Footer() {
               </ul>
             </div>
             <div>
-              <h3 className="font-bold text-[12px] uppercase tracking-wide text-mang-brown mb-3">
-                Socials
-              </h3>
-              <ul className="space-y-1">
-                {homepage.footerSocialLinks.map((link, index) => {
+              <h2 className="tracked-label mb-3 text-mang-brown">Socials</h2>
+              <ul>
+                {homepage.footerSocialLinks.map((link) => {
                   const href = sanitizeHref(link.href, "#");
                   return (
-                    <li
-                      key={`${link.label}-${href}`}
-                      className={index > 1 ? "hidden lg:list-item" : undefined}
-                    >
+                    <li key={`${link.label}-${href}`}>
                       <a href={href} className={footerLinkClass}>
                         {link.label}
                       </a>
@@ -82,9 +85,9 @@ export default async function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-mang-tan flex flex-col items-center gap-3 text-[12px] text-mang-brown-mid/80">
+        <div className="mt-14 flex flex-col gap-3 border-t border-mang-brown/10 pt-6 text-[12px] text-mang-brown-mid sm:flex-row sm:items-center sm:justify-between">
           <p>{homepage.footerCopyright}</p>
-          <div className="flex gap-4">
+          <div className="flex gap-5">
             <a href="#" className="hover:text-mang-brown transition-colors">
               Privacy Policy
             </a>

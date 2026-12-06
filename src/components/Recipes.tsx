@@ -12,65 +12,38 @@ export default function Recipes({ content, steps }: RecipesProps) {
   return (
     <section
       id="order"
-      className="py-11 sm:py-14 lg:py-[72px] bg-mang-cream border-y border-mang-tan"
+      className="border-y border-mang-brown/10 bg-mang-cream px-6 sm:px-12 lg:px-20 py-20 sm:py-28"
     >
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-20">
-        <div className="text-center mb-7 lg:mb-10">
-          <p className="text-[12px] font-bold uppercase tracking-[0.15em] text-mang-brown-mid mb-1.5">
-            Seamless Pickup
-          </p>
-          <h2 className="menu-title-3d text-4xl lg:text-5xl mb-2">
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-12 max-w-2xl sm:mb-16">
+          <h2 className="menu-title-3d text-5xl sm:text-6xl lg:text-7xl">
             {content.howToOrderTitle}
           </h2>
-          <p className="hidden sm:block text-mang-brown-mid text-base italic max-w-xl mx-auto">
+          <p className="mt-5 max-w-xl text-[15px] leading-7 text-mang-brown-mid">
             {content.howToOrderSubtitle}
           </p>
         </div>
 
-        {/* Mobile: numbered list (Figma 32:28) */}
-        <ol className="flex flex-col gap-4 sm:hidden">
+        <ol className="grid gap-0 sm:grid-cols-3 sm:gap-10">
           {displaySteps.map((item) => (
-            <li key={item.id} className="flex gap-4 items-center">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-mang-brown text-mang-cream font-extrabold text-lg">
-                {item.stepNumber}
-              </span>
-              <div className="min-w-0">
-                <h3 className="font-bold text-mang-brown text-base mb-1">
-                  {item.title}
-                </h3>
-                <p className="text-mang-brown-mid text-sm leading-5">
-                  {item.description}
-                </p>
-              </div>
+            <li
+              key={item.id}
+              className="border-t border-mang-brown/15 py-7 sm:border-t-0 sm:py-0"
+            >
+              <p className="tracked-label text-mang-brown-mid">
+                Step {item.stepNumber}
+              </p>
+              <h3 className="mt-3 text-2xl font-extrabold uppercase tracking-tight text-mang-brown">
+                {item.title}
+              </h3>
+              <p className="mt-3 max-w-xs text-[15px] leading-7 text-mang-brown-mid">
+                {item.description}
+              </p>
             </li>
           ))}
         </ol>
 
-        {/* Desktop: step cards */}
-        <ol className="hidden sm:grid sm:grid-cols-3 gap-6 max-w-6xl mx-auto mb-10">
-          {displaySteps.map((item) => (
-            <li key={item.id}>
-              <article className="h-full bg-mang-cream-light border-2 border-mang-brown rounded-2xl p-8 shadow-[3px_3px_0_rgba(61,36,24,0.14)]">
-                <div className="flex items-center gap-3 mb-4">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-mang-brown text-mang-cream font-extrabold text-lg">
-                    {item.stepNumber}
-                  </span>
-                  <span className="text-2xl" aria-hidden>
-                    {item.emoji}
-                  </span>
-                </div>
-                <h3 className="font-bold text-mang-brown uppercase tracking-wide text-sm mb-2">
-                  {item.title}
-                </h3>
-                <p className="text-mang-brown-mid text-sm leading-relaxed">
-                  {item.description}
-                </p>
-              </article>
-            </li>
-          ))}
-        </ol>
-
-        <div className="hidden sm:flex justify-center">
+        <div className="mt-12">
           <Button href="/shop" variant="brown" pop>
             {content.howToOrderButtonText}
           </Button>
