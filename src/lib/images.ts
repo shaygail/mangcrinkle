@@ -21,10 +21,29 @@ function haystack(product: Product) {
   return `${product.id} ${product.name}`.toLowerCase();
 }
 
+function statedPackCount(text: string): number | null {
+  const match = text.match(/(\d+)\s*-?\s*pack\b/);
+  if (!match) return null;
+  const count = Number(match[1]);
+  return count > 0 ? count : null;
+}
+
 function packCount(product: Product, text: string) {
-  if (product.packSize && product.packSize > 0) return product.packSize;
-  const match = text.match(/(\d+)\s*-?\s*pack/);
-  return match ? Number(match[1]) : 3;
+  // The shop name ("12 Pack") is the count customers see. A box stored as
+  // pack size 1 must not override that and draw a 3-pack.
+  const named =
+    statedPackCount(text) ?? statedPackCount(product.id.replace(/-/g, " "));
+  if (named) return named;
+  if (product.packSize && product.packSize > 1) return product.packSize;
+  return 3;
+}
+
+/** "For the Whole Barangay — 12 Pack" → title + a size that can sit on its own line. */
+export function splitPackName(name: string): { title: string; size: string | null } {
+  const match = name.match(/^(.*?)\s+[—–-]\s+(\d+)\s*-?\s*pack\s*$/i);
+  if (!match) return { title: name, size: null };
+  const title = match[1].trim();
+  return { title: title || name, size: `${match[2]} Pack` };
 }
 
 /**

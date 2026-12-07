@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Product } from "@/types";
-import { flavourImage, PLACEHOLDERS, resolveProductImage } from "./images";
+import { flavourImage, PLACEHOLDERS, resolveProductImage, splitPackName } from "./images";
 
 function item(overrides: Partial<Product> & Pick<Product, "id" | "name" | "category">): Product {
   return {
@@ -60,5 +60,17 @@ test("packs and drinks are not the same picture", () => {
   assert.notEqual(flavourImage(six), flavourImage(twelve));
   assert.equal(flavourImage(six).includes("pack-6"), true);
   assert.equal(flavourImage(twelve).includes("pack-12"), true);
+  const barangay = item({
+    id: "for-the-whole-barangay",
+    name: "For the Whole Barangay — 12 Pack",
+    category: "crinkle-pack",
+    packSize: 1,
+    image: PLACEHOLDERS.pack,
+  });
+  assert.equal(flavourImage(barangay).includes("pack-12"), true);
+  assert.deepEqual(splitPackName(barangay.name), {
+    title: "For the Whole Barangay",
+    size: "12 Pack",
+  });
   assert.notEqual(flavourImage(black), flavourImage(calamansi));
 });

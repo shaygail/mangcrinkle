@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Product } from "@/types";
 import { isDrink, isPack } from "@/lib/cart";
-import { resolveProductImage } from "@/lib/images";
+import { resolveProductImage, splitPackName } from "@/lib/images";
 import { shopProductNote } from "@/data/products";
 import ProductImage from "@/components/ProductImage";
 import Button from "@/components/Button";
@@ -33,6 +33,8 @@ export default function ProductCard({
   const note = shopProductNote(product);
   const eventOnly = isDrink(product);
   const buildable = isPack(product);
+  const packName = buildable ? splitPackName(product.name) : null;
+  const packDrawing = resolvedImage.includes("/images/flavours/pack-");
   const productHref = buildable
     ? `/shop/build/${product.id}`
     : `/shop/${product.id}`;
@@ -62,7 +64,7 @@ export default function ProductCard({
           fallback={resolvedImage}
           fill
           className={
-            temporaryDrink
+            temporaryDrink || packDrawing
               ? "object-contain"
               : "object-cover group-hover:scale-105 transition-transform duration-300"
           }
@@ -84,6 +86,16 @@ export default function ProductCard({
       <div className="flex min-w-0 flex-1 flex-col gap-2 pt-4">
         {shopMobile ? (
           <div className="flex flex-col gap-1">
+            {packName ? (
+              <PackHeading
+                href={productHref}
+                title={packName.title}
+                size={packName.size}
+                price={product.price}
+                titleClassName="text-[22px]"
+                from
+              />
+            ) : (
             <div className="flex items-start justify-between gap-3">
               <Link
                 href={productHref}
@@ -97,6 +109,7 @@ export default function ProductCard({
                 ${product.price.toFixed(2)}
               </p>
             </div>
+            )}
             <p className="text-xs text-mang-brown-mid leading-4 line-clamp-2">
               {product.description}
             </p>
@@ -108,6 +121,16 @@ export default function ProductCard({
           </div>
         ) : (
           <>
+            {packName ? (
+              <PackHeading
+                href={productHref}
+                title={packName.title}
+                size={packName.size}
+                price={product.price}
+                from
+                titleClassName={compact ? "text-base" : "text-lg sm:text-xl lg:text-2xl"}
+              />
+            ) : (
             <div
               className={
                 compact
@@ -134,9 +157,10 @@ export default function ProductCard({
                     : "font-bold text-mang-brown text-base sm:text-lg"
                 }`}
               >
-                {buildable ? "from " : ""}${product.price.toFixed(2)}
+                ${product.price.toFixed(2)}
               </p>
             </div>
+            )}
 
             {!compact && (
               <p className="menu-body-text text-xs sm:text-[13px] text-mang-brown-mid flex-1 line-clamp-2 sm:line-clamp-3">
@@ -195,5 +219,45 @@ export default function ProductCard({
         )}
       </div>
     </article>
+  );
+}
+
+function PackHeading({
+  href,
+  title,
+  size,
+  price,
+  from = false,
+  titleClassName,
+}: {
+  href: string;
+  title: string;
+  size: string | null;
+  price: number;
+  from?: boolean;
+  titleClassName: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <Link href={href} className="hover:opacity-80">
+        <h3
+          className={`menu-product-title text-mang-brown uppercase tracking-wide leading-none ${titleClassName}`}
+        >
+          {title}
+        </h3>
+      </Link>
+      <div className="flex items-baseline justify-between gap-3">
+        {size ? (
+          <p className="menu-product-title text-base leading-none text-mang-brown sm:text-lg">
+            {size}
+          </p>
+        ) : (
+          <span />
+        )}
+        <p className="shrink-0 text-base font-bold text-mang-brown sm:text-lg">
+          {from ? "from " : ""}${price.toFixed(2)}
+        </p>
+      </div>
+    </div>
   );
 }
