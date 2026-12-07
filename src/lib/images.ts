@@ -22,17 +22,20 @@ function haystack(product: Product) {
 }
 
 function statedPackCount(text: string): number | null {
-  const match = text.match(/(\d+)\s*-?\s*pack\b/);
-  if (!match) return null;
-  const count = Number(match[1]);
+  const lowered = text.toLowerCase();
+  const before = lowered.match(/(\d+)\s*-?\s*pack\b/);
+  const after = lowered.match(/\bpack\s*-?\s*(\d+)/);
+  const raw = before?.[1] ?? after?.[1];
+  if (!raw) return null;
+  const count = Number(raw);
   return count > 0 ? count : null;
 }
 
-function packCount(product: Product, text: string) {
-  // The shop name ("12 Pack") is the count customers see. A box stored as
-  // pack size 1 must not override that and draw a 3-pack.
+function packCount(product: Product) {
+  // The name is what the card shows. Read that first so an id like "3-pack"
+  // cannot override "12 Pack". A stored pack size of 1 must not either.
   const named =
-    statedPackCount(text) ?? statedPackCount(product.id.replace(/-/g, " "));
+    statedPackCount(product.name) ?? statedPackCount(product.id);
   if (named) return named;
   if (product.packSize && product.packSize > 1) return product.packSize;
   return 3;
@@ -64,7 +67,7 @@ export function flavourImage(product: Product): string {
       (/\bpack\b/.test(text) && !lava));
 
   if (pack) {
-    const count = packCount(product, text);
+    const count = packCount(product);
     if (count >= 12) return "/images/flavours/pack-12.svg";
     if (count >= 6) return "/images/flavours/pack-6.svg";
     return "/images/flavours/pack-3.svg";
