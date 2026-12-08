@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -74,11 +75,15 @@ export default function Header({
       )}
       <div className="relative z-10 border-b border-mang-brown/10 bg-mang-cream-light/95">
       <div className="flex min-h-[4.5rem] items-center justify-between gap-4 px-5 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-12">
-        <Link
-          href="/"
-          className="shrink-0 py-2 text-[12px] sm:text-[13px] font-bold uppercase tracking-[0.18em] sm:tracking-[0.34em] text-mang-brown whitespace-nowrap"
-        >
-          {brand}
+        <Link href="/" className="shrink-0 py-2">
+          <Image
+            src="/images/logo.png"
+            alt={`${brand}, made to crave`}
+            width={787}
+            height={175}
+            priority
+            className="h-9 w-auto sm:h-11 lg:h-12"
+          />
         </Link>
 
         <nav className="hidden lg:flex items-center gap-8" aria-label="Primary">

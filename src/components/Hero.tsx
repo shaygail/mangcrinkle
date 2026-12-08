@@ -1,3 +1,4 @@
+import Image from "next/image";
 import ProductImage from "@/components/ProductImage";
 import Button from "@/components/Button";
 import { HomepageContent } from "@/data/homepage";
@@ -29,12 +30,16 @@ export default function Hero({ content }: HeroProps) {
         />
 
         <div className="relative z-10 flex min-h-[calc(100svh-6.5rem)] flex-col items-center justify-center px-6 text-center text-white">
-          <h1 className="display-hero max-w-[16ch] text-[clamp(2.6rem,8.6vw,6.75rem)] text-white text-balance">
-            {content.heroTitle}
+          <h1 className="w-full max-w-4xl">
+            <Image
+              src="/images/logo.png"
+              alt={`${content.heroTitle}. ${content.heroSubtitle}`}
+              width={787}
+              height={175}
+              priority
+              className="mx-auto h-auto w-full"
+            />
           </h1>
-          <p className="mt-5 text-xs font-medium uppercase tracking-[0.42em] text-white/90">
-            {content.heroSubtitle}
-          </p>
           {content.heroButtonText.trim() ? (
             <div className="mt-8">
               <Button href={ctaHref} variant="brown" pop size="lg">
