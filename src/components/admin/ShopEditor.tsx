@@ -11,7 +11,7 @@ export default function ShopEditor({
   revision = 0,
   notice,
 }: {
-  shopPage: ShopPageContent & {
+  shopPage: Omit<ShopPageContent, "sections"> & {
     sections: (ShopSectionCopy & { visible: boolean })[];
   };
   revision?: number;

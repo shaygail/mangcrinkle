@@ -97,6 +97,9 @@ export default async function Footer() {
             </a>
           </div>
         </div>
+        <p className="mt-6 text-center text-[11px] font-bold uppercase tracking-[0.22em] text-mang-brown-mid">
+          Website by SG Design
+        </p>
       </div>
     </footer>
   );
