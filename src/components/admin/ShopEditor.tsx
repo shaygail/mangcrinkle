@@ -2,7 +2,7 @@
 
 import { useActionState, type ReactNode } from "react";
 import { saveShopAction, type EditorState } from "@/app/admin/content-actions";
-import type { ShopPageContent } from "@/data/shop-page";
+import type { ShopPageContent, ShopSectionCopy } from "@/data/shop-page";
 
 const initial: EditorState = {};
 
@@ -11,7 +11,9 @@ export default function ShopEditor({
   revision = 0,
   notice,
 }: {
-  shopPage: ShopPageContent;
+  shopPage: ShopPageContent & {
+    sections: (ShopSectionCopy & { visible: boolean })[];
+  };
   revision?: number;
   notice?: string;
 }) {
@@ -28,7 +30,7 @@ export default function ShopEditor({
           Edit the shop
         </h1>
         <p className="mt-3 text-[15px] text-mang-brown-mid">
-          The title at the top of the shop, and the heading for each section. Product names and photos are on the Products page.
+          The title at the top of the shop, and which categories customers can see. Hidden categories stay here until you show them again. Product names and photos are on the Products page.
         </p>
       </div>
 
@@ -44,9 +46,19 @@ export default function ShopEditor({
           .map((section) => (
             <div key={section.sectionKey} className="space-y-3 border border-mang-tan p-3">
               <input type="hidden" name="sectionKey" value={section.sectionKey} />
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-mang-brown-mid">
-                {section.sectionKey}
-              </p>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-mang-brown-mid">
+                  {section.title || section.sectionKey}
+                </p>
+                <label className="flex items-center gap-2 text-[13px] font-bold text-mang-brown">
+                  <input
+                    type="checkbox"
+                    name={`sectionVisible:${section.sectionKey}`}
+                    defaultChecked={section.visible}
+                  />
+                  Show on the shop
+                </label>
+              </div>
               <Text label="Section title" name={`sectionTitle:${section.sectionKey}`} defaultValue={section.title} />
               <Area
                 label="Section text"

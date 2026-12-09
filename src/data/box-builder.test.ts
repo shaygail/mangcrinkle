@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getPackSize, isConfigurablePack } from "@/lib/cart";
 import {
   boxBuilderLines,
   fallbackProducts,
@@ -43,7 +44,50 @@ test("a crunch box only lists crunch flavours", () => {
   assert.equal(names("crunch", "Crunch Addict — 6 Pack").length, 4);
 });
 
-test("live menu names land in the right box", () => {
+test("named boxes hold 3, 6, or 12 even when the saved size is 1", () => {
+  const expected = [
+    ["Just a Tikim — 3 Pack", 3],
+    ["Crunch Curious — 3 Pack", 3],
+    ["Craving Satisfied — 6 Pack", 6],
+    ["Crunch Addict — 6 Pack", 6],
+    ["For the Whole Barangay — 12 Pack", 12],
+    ["Crunch for the Barangay — 12 Pack", 12],
+  ] as const;
+  for (const [name, size] of expected) {
+    const pack = item(name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name, "crinkle-pack");
+    pack.packSize = 1;
+    pack.mixedFlavours = false;
+    assert.equal(getPackSize(pack), size, name);
+    assert.equal(isConfigurablePack(pack), true, name);
+  }
+});
+
+test("crunch boxes of every size leave out the OG favourites", () => {
+  const menu = liveMenu();
+  for (const name of [
+    "Crunch Curious — 3 Pack",
+    "Crunch Addict — 6 Pack",
+    "Crunch for the Barangay — 12 Pack",
+  ]) {
+    const groups = getBoxBuilderGroups(menu, {
+      id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      name,
+      categorySlug: "crinkle-classic",
+    });
+    assert.deepEqual(
+      groups.map((group) => group.id),
+      ["crunch"],
+      name
+    );
+    const offered = groups.flatMap((group) => group.flavours.map((flavour) => flavour.id));
+    assert.equal(offered.includes("chocolate"), false, name);
+    assert.equal(offered.includes("ube-mine"), false, name);
+    assert.equal(offered.includes("pandan"), false, name);
+    assert.equal(offered.includes("butternut"), false, name);
+  }
+});
+
+function liveMenu(): Product[] {
   const live: Product[] = [
     item("ube-mine", "UBE Mine — Classic UBE Crinkle"),
     item("pandan", "Buko Bliss — Pandan Crinkle"),
@@ -59,6 +103,11 @@ test("live menu names land in the right box", () => {
   live.forEach((product) => {
     product.showInBoxBuilder = true;
   });
+  return live;
+}
+
+test("live menu names land in the right box", () => {
+  const live = liveMenu();
 
   const groups = getBoxBuilderGroups(live, {
     id: "pack-6",

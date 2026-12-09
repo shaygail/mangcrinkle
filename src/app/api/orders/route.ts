@@ -5,7 +5,8 @@ import {
   generateOrderId,
   validateOrderRequest,
 } from "@/lib/order";
-import { getProducts } from "@/lib/content/public";
+import { getProducts, getStoreOutlet } from "@/lib/content/public";
+import { bookableWindows } from "@/lib/shop-visibility";
 
 export async function POST(request: Request) {
   if (!isEmailConfigured()) {
@@ -27,7 +28,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: validated.error }, { status: 400 });
   }
 
-  const products = await getProducts();
+  const [products, outlet] = await Promise.all([getProducts(), getStoreOutlet()]);
+  const notes = validated.data.customer.notes ?? "";
+  const openWindows = bookableWindows(outlet);
+  if (outlet.ordersPaused) {
+    return NextResponse.json(
+      {
+        error:
+          outlet.ordersPausedNote || "Orders are paused right now. Please try again later.",
+      },
+      { status: 409 }
+    );
+  }
+  if (openWindows.length === 0 || openWindows.every((window) => !notes.includes(window))) {
+    return NextResponse.json(
+      { error: "That pickup time is closed. Go back and choose another window." },
+      { status: 409 }
+    );
+  }
+
   const orderId = generateOrderId();
   const summary = buildOrderSummary(products, validated.data, orderId);
 

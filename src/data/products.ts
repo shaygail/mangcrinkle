@@ -385,7 +385,7 @@ export type BoxBuilderGroup = {
 };
 
 const BOX_BUILDER_LABELS: Record<BoxBuilderLine, string> = {
-  classic: "Classic",
+  classic: "The OG Favourites",
   crunch: "Crunch",
 };
 
@@ -452,9 +452,11 @@ const BOX_BUILDER_MATCHERS: Record<BoxBuilderLine, FlavourMatcher[]> = {
 export function boxBuilderLines(
   pack: Pick<Product, "name" | "id" | "lineSlug" | "categorySlug">
 ): BoxBuilderLine[] {
-  const blob = `${pack.name} ${pack.id} ${pack.lineSlug ?? ""} ${pack.categorySlug ?? ""}`.toLowerCase();
-  const crunch = /\bcrunch\b/.test(blob) || blob.includes("crunch-creation");
-  const classic = /\bclassic\b/.test(blob) || blob.includes("crinkle-classic");
+  // Category slug is not part of this. Packs are stored under crinkle-classic,
+  // and that must not pull The OG Favourites into a Crunch box.
+  const blob = `${pack.name} ${pack.id} ${pack.lineSlug ?? ""}`.toLowerCase();
+  const crunch = /\bcrunch\b/.test(blob);
+  const classic = /\bclassic\b/.test(blob) || /\bog\b/.test(blob);
   if (crunch && !classic) return ["crunch"];
   if (classic && !crunch) return ["classic"];
   return ["classic", "crunch"];

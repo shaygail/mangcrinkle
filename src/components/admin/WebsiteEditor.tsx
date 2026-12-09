@@ -4,7 +4,7 @@ import { useActionState, type ReactNode } from "react";
 import { deleteWebsiteItemAction, saveWebsiteAction, type EditorState } from "@/app/admin/content-actions";
 import ConfirmSubmit from "@/components/admin/ConfirmSubmit";
 import type { HomepageContent, HomepageTestimonial, OrderStep } from "@/data/homepage";
-import type { StoreOutlet } from "@/data/store-outlet";
+import { DEFAULT_PICKUP_WINDOWS, type StoreOutlet } from "@/data/store-outlet";
 import type { StorefrontCopy } from "@/data/storefront-copy";
 
 const initial: EditorState = {};
@@ -27,6 +27,9 @@ export default function WebsiteEditor({
   notice?: string;
 }) {
   const [state, action, pending] = useActionState(saveWebsiteAction, initial);
+  const pickupWindows =
+    outlet.pickupWindows.length > 0 ? outlet.pickupWindows : [...DEFAULT_PICKUP_WINDOWS];
+  const blocked = new Set(outlet.blockedWindows ?? []);
 
   return (
     <>
@@ -45,8 +48,14 @@ export default function WebsiteEditor({
         </p>
       </div>
 
-      <Section title="Announcement & homepage">
-        <Text label="Announcement" name="announcementText" defaultValue={homepage.announcementText} />
+      <Section title="Announcement">
+        <p className="text-[14px] text-mang-brown-mid">
+          This is the brown bar across the top of every page. Leave it blank to hide the bar. Publish the homepage for it to go live.
+        </p>
+        <Area label="Announcement" name="announcementText" defaultValue={homepage.announcementText} />
+      </Section>
+
+      <Section title="Homepage">
         <Text label="Headline" name="heroTitle" defaultValue={homepage.heroTitle} />
         <Text label="Subheadline" name="heroSubtitle" defaultValue={homepage.heroSubtitle} />
         <Area label="Hero description" name="heroDescription" defaultValue={homepage.heroDescription} />
@@ -68,6 +77,32 @@ export default function WebsiteEditor({
         <Text label="Hours" name="outletHours" defaultValue={outlet.hours} />
         <Area label="Address" name="outletAddress" defaultValue={outlet.address} />
         <Area label="Pickup note" name="pickupNote" defaultValue={outlet.pickupNote} />
+        <label className="flex items-center gap-2 text-[14px] font-bold text-mang-brown">
+          <input type="checkbox" name="ordersPaused" defaultChecked={outlet.ordersPaused === true} />
+          Pause all orders
+        </label>
+        <Area
+          label="Message while orders are paused"
+          name="ordersPausedNote"
+          defaultValue={outlet.ordersPausedNote ?? ""}
+        />
+        <div className="space-y-2">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em]">Closed pickup times</p>
+          <p className="text-[14px] text-mang-brown-mid">
+            Tick a window to stop customers choosing it. Publish the homepage for the change to go live.
+          </p>
+          {pickupWindows.map((window) => (
+            <label key={window} className="flex items-center gap-2 text-[14px] text-mang-brown">
+              <input
+                type="checkbox"
+                name="blockedWindow"
+                value={window}
+                defaultChecked={blocked.has(window)}
+              />
+              {window}
+            </label>
+          ))}
+        </div>
       </Section>
 
       <Section title="How to order">

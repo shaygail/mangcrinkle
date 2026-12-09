@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { FaqItem } from "@/data/faq";
 import { dollarsToCents } from "@/lib/supabase/menu";
 import { blankHomepage, getDraftWebsite } from "@/lib/supabase/catalog";
+import { DEFAULT_HIDDEN_SECTION_IDS } from "@/lib/shop-visibility";
 import { createSessionClient } from "@/lib/supabase/clients";
 import { getCmsSession } from "@/lib/supabase/session";
 
@@ -344,6 +345,46 @@ export async function saveProductAction(
   redirect(`/admin/products/${requestedId}?${intent === "publish" ? "published=1" : "saved=1"}`);
 }
 
+export async function setProductVisibilityAction(formData: FormData): Promise<void> {
+  const session = await getCmsSession();
+  if (!session) redirect("/admin/login");
+
+  const sku = String(formData.get("sku") ?? "").trim();
+  if (!sku) redirect("/admin/products?error=visibility");
+
+  const current = await getDraftWebsite("shop_page");
+  const existing = (current?.draft_payload ?? {}) as Record<string, unknown>;
+  const hidden = Array.isArray(existing.hiddenProductIds)
+    ? existing.hiddenProductIds.filter((id): id is string => typeof id === "string")
+    : [];
+  const hide = formData.get("hidden") === "1";
+  const hiddenProductIds = hide
+    ? [...new Set([...hidden, sku])]
+    : hidden.filter((id) => id !== sku);
+  const hiddenSectionIds = Array.isArray(existing.hiddenSectionIds)
+    ? existing.hiddenSectionIds
+    : DEFAULT_HIDDEN_SECTION_IDS;
+
+  const supabase = await createSessionClient();
+  const { error } = await supabase.rpc("save_website_content", {
+    doc_key: "shop_page",
+    payload: {
+      ...existing,
+      hiddenSectionIds,
+      hiddenProductIds,
+    },
+    expected_revision: current?.revision ?? 0,
+    do_publish: true,
+  });
+  if (error) {
+    console.error("product visibility failed", error.message);
+    redirect("/admin/products?error=visibility");
+  }
+
+  refreshSite(sku);
+  redirect("/admin/products?visibility=1");
+}
+
 export async function publishAllProductsAction(): Promise<void> {
   const session = await getCmsSession();
   if (!session) redirect("/admin/login");
@@ -412,7 +453,6 @@ export async function saveWebsiteAction(
   const heroTitle = String(formData.get("heroTitle") ?? "").trim();
   const announcementText = String(formData.get("announcementText") ?? "").trim();
   if (!heroTitle) return { error: "The homepage needs a headline." };
-  if (!announcementText) return { error: "Add announcement text." };
 
   const current = await getDraftWebsite("homepage");
   const homepage = {
@@ -464,6 +504,11 @@ export async function saveWebsiteAction(
   const outletDraft = await getDraftWebsite("store_outlet");
   const previousWindows =
     (outletDraft?.draft_payload as { pickupWindows?: string[] } | null)?.pickupWindows ?? [];
+  const blockedWindows = formData
+    .getAll("blockedWindow")
+    .map(String)
+    .map((window) => window.trim())
+    .filter(Boolean);
   await saveDoc("store_outlet", {
     name: String(formData.get("outletName") ?? "").trim(),
     cartLabel: String(formData.get("outletName") ?? "").trim(),
@@ -471,6 +516,9 @@ export async function saveWebsiteAction(
     address: String(formData.get("outletAddress") ?? "").trim(),
     pickupNote: String(formData.get("pickupNote") ?? "").trim(),
     pickupWindows: previousWindows,
+    blockedWindows,
+    ordersPaused: formData.get("ordersPaused") === "on",
+    ordersPausedNote: String(formData.get("ordersPausedNote") ?? "").trim(),
   });
   const testimonials = [];
   for (let index = 0; index < 12; index += 1) {
@@ -536,6 +584,9 @@ export async function saveShopAction(
         title: String(formData.get(`sectionTitle:${sectionKey}`) ?? "").trim(),
         subtitle: String(formData.get(`sectionSubtitle:${sectionKey}`) ?? "").trim(),
       })),
+      hiddenSectionIds: sectionKeys.filter(
+        (sectionKey) => formData.get(`sectionVisible:${sectionKey}`) !== "on"
+      ),
     },
     expected_revision: Number(formData.get("revision") ?? current?.revision ?? 0),
     do_publish: intent === "publish",

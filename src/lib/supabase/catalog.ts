@@ -342,6 +342,8 @@ export function blankShopPage(): ShopPageContent {
     howToOrderBody: "",
     howToOrderLinkText: "",
     howToOrderLinkHref: "/pickup",
+    hiddenSectionIds: [],
+    hiddenProductIds: [],
   };
 }
 
@@ -353,6 +355,9 @@ export function blankOutlet(): StoreOutlet {
     address: "",
     pickupNote: "",
     pickupWindows: [],
+    blockedWindows: [],
+    ordersPaused: false,
+    ordersPausedNote: "",
   };
 }
 

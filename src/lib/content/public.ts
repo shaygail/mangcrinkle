@@ -19,6 +19,7 @@ import {
   getPublishedTestimonials,
 } from "@/lib/supabase/catalog";
 import { isSupabaseConfigured } from "@/lib/supabase/clients";
+import { hiddenProductIds, hiddenSectionIds, visibleProducts } from "@/lib/shop-visibility";
 
 /** Published CMS rows can be blank. Keep the live copy until a field is actually filled in. */
 function fillFromFallback<T extends object>(value: T | null, fallback: T): T {
@@ -38,8 +39,11 @@ function fillFromFallback<T extends object>(value: T | null, fallback: T): T {
 }
 
 export async function getProducts() {
-  if (!isSupabaseConfigured()) return fallbackProducts;
-  return getPublishedProducts();
+  const [products, shop] = await Promise.all([
+    isSupabaseConfigured() ? getPublishedProducts() : Promise.resolve(fallbackProducts),
+    getShopPage(),
+  ]);
+  return visibleProducts(products, shop);
 }
 
 export async function getFaq(): Promise<FaqPageContent> {
@@ -61,12 +65,23 @@ export async function getFaq(): Promise<FaqPageContent> {
 
 export async function getHomepage() {
   if (!isSupabaseConfigured()) return fallbackHomepage;
-  return fillFromFallback(await getPublishedHomepage(), fallbackHomepage);
+  const published = await getPublishedHomepage();
+  const filled = fillFromFallback(published, fallbackHomepage);
+  if (published && typeof published.announcementText === "string") {
+    filled.announcementText = published.announcementText;
+  }
+  return filled;
 }
 
 export async function getShopPage() {
-  if (!isSupabaseConfigured()) return fallbackShopPage;
-  return fillFromFallback(await getPublishedShopPage(), fallbackShopPage);
+  const published = isSupabaseConfigured() ? await getPublishedShopPage() : null;
+  const filled =
+    published == null ? fallbackShopPage : fillFromFallback(published, fallbackShopPage);
+  return {
+    ...filled,
+    hiddenSectionIds: hiddenSectionIds(published),
+    hiddenProductIds: hiddenProductIds(published),
+  };
 }
 
 export async function getStorefrontCopy() {
@@ -75,10 +90,18 @@ export async function getStorefrontCopy() {
 }
 
 export async function getStoreOutlet() {
-  if (!isSupabaseConfigured()) return publicOutlet(fallbackStoreOutlet);
-  return publicOutlet(
-    fillFromFallback(await getPublishedOutlet(), fallbackStoreOutlet)
-  );
+  const published = isSupabaseConfigured() ? await getPublishedOutlet() : null;
+  const filled =
+    published == null ? fallbackStoreOutlet : fillFromFallback(published, fallbackStoreOutlet);
+  return publicOutlet({
+    ...filled,
+    blockedWindows: Array.isArray(published?.blockedWindows)
+      ? published.blockedWindows.filter((window) => typeof window === "string")
+      : [],
+    ordersPaused: published?.ordersPaused === true,
+    ordersPausedNote:
+      typeof published?.ordersPausedNote === "string" ? published.ordersPausedNote : "",
+  });
 }
 
 export async function getTestimonials() {

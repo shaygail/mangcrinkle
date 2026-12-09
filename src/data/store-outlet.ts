@@ -5,6 +5,11 @@ export interface StoreOutlet {
   address: string;
   pickupNote: string;
   pickupWindows: string[];
+  /** Window labels customers cannot choose. */
+  blockedWindows?: string[];
+  /** Closes every pickup window. */
+  ordersPaused?: boolean;
+  ordersPausedNote?: string;
 }
 
 export const DEFAULT_PICKUP_WINDOWS = [

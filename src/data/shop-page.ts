@@ -16,6 +16,10 @@ export interface ShopPageContent {
   howToOrderBody: string;
   howToOrderLinkText: string;
   howToOrderLinkHref: string;
+  /** Shop section ids kept off the public shop. Missing means Sip Happens stays hidden. */
+  hiddenSectionIds?: string[];
+  /** Product ids kept off the public shop. */
+  hiddenProductIds?: string[];
 }
 
 /**

@@ -31,14 +31,18 @@ function statedPackCount(text: string): number | null {
   return count > 0 ? count : null;
 }
 
-function packCount(product: Product) {
-  // The name is what the card shows. Read that first so an id like "3-pack"
-  // cannot override "12 Pack". A stored pack size of 1 must not either.
-  const named =
-    statedPackCount(product.name) ?? statedPackCount(product.id);
+/** How many crinkles the name or id asks for. A stored size of 1 does not win. */
+export function namedPackCount(
+  product: Pick<Product, "name" | "id" | "packSize">
+): number | null {
+  const named = statedPackCount(product.name) ?? statedPackCount(product.id);
   if (named) return named;
   if (product.packSize && product.packSize > 1) return product.packSize;
-  return 3;
+  return null;
+}
+
+function packCount(product: Product) {
+  return namedPackCount(product) ?? 3;
 }
 
 /** "For the Whole Barangay — 12 Pack" → title + a size that can sit on its own line. */

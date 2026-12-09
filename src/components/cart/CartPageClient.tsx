@@ -15,6 +15,7 @@ import {
   savePickupSession,
 } from "@/lib/order-session";
 import { firstOpenDay, openWindows } from "@/lib/pickup";
+import { bookableWindows } from "@/lib/shop-visibility";
 import { confirmPickupLabel } from "@/data/storefront-copy";
 import PickupPlace from "@/components/PickupPlace";
 import {
@@ -52,7 +53,7 @@ export default function CartPageClient({
     hydrated,
   } = useCart();
 
-  const pickupWindows = outlet.pickupWindows;
+  const pickupWindows = useMemo(() => bookableWindows(outlet), [outlet]);
   const initialPickup = defaultPickupSession(pickupWindows);
   const [expandedPackLine, setExpandedPackLine] = useState<string | null>(null);
   const [pickupDay, setPickupDay] = useState(initialPickup.dayOffset);
@@ -365,6 +366,13 @@ export default function CartPageClient({
                 <span aria-hidden>📍</span> Select Pickup Schedule
               </p>
               <PickupPlace outlet={outlet} />
+              {dayChoices.length === 0 ? (
+                <p className="text-sm text-mang-brown">
+                  {outlet.ordersPaused
+                    ? outlet.ordersPausedNote || "Orders are paused right now. Check back soon."
+                    : "No pickup times are open right now."}
+                </p>
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5">
                 <select
                   value={pickupDay}
@@ -394,6 +402,7 @@ export default function CartPageClient({
                   ))}
                 </select>
               </div>
+              )}
             </div>
 
             <div className="bg-mang-cream border border-mang-brown/10 p-6 space-y-3.5 ">

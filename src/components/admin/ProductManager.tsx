@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { deleteProductAction, publishAllProductsAction } from "@/app/admin/content-actions";
+import {
+  deleteProductAction,
+  publishAllProductsAction,
+  setProductVisibilityAction,
+} from "@/app/admin/content-actions";
+import { shopSectionIdFor, shopSections } from "@/data/products";
 import ConfirmSubmit from "@/components/admin/ConfirmSubmit";
 import type { Product } from "@/types";
 
@@ -19,10 +24,14 @@ const categoryLabels: Record<Product["category"], string> = {
 
 export default function ProductManager({
   products,
+  hiddenProductIds = [],
+  hiddenSectionIds = [],
   notice,
   embedded = false,
 }: {
   products: Product[];
+  hiddenProductIds?: string[];
+  hiddenSectionIds?: string[];
   notice?: string;
   embedded?: boolean;
 }) {
@@ -113,6 +122,10 @@ export default function ProductManager({
       <ul className="divide-y divide-mang-tan border border-mang-brown/20 bg-white">
         {visible.map((product) => {
           const available = product.available !== false;
+          const hiddenProduct = hiddenProductIds.includes(product.id);
+          const hiddenSection = shopSections.find(
+            (section) => section.id === shopSectionIdFor(product) && hiddenSectionIds.includes(section.id)
+          );
           return (
             <li key={product.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center">
               {product.image ? (
@@ -127,10 +140,22 @@ export default function ProductManager({
                 <p className="mt-1 text-[13px] text-mang-brown-mid">
                   {categoryLabels[product.category]} · ${product.price.toFixed(2)}
                   {product.status === "published" ? " · On the website" : " · Not on the website"}
+                  {hiddenProduct ? " · Hidden" : ""}
+                  {hiddenSection ? ` · ${hiddenSection.title} is hidden` : ""}
                   {available ? "" : " · Sold out"}
                 </p>
               </div>
               <div className="flex items-center gap-2">
+                <form action={setProductVisibilityAction}>
+                  <input type="hidden" name="sku" value={product.id} />
+                  <input type="hidden" name="hidden" value={hiddenProduct ? "0" : "1"} />
+                  <button
+                    type="submit"
+                    className="border border-mang-brown/40 px-3 py-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-mang-brown"
+                  >
+                    {hiddenProduct ? "Show on shop" : "Hide from shop"}
+                  </button>
+                </form>
                 <Link
                   href={`/admin/products/${product.id}`}
                   className="border border-mang-brown bg-mang-orange-bright px-3 py-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-mang-brown"

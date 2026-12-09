@@ -2,6 +2,7 @@ import ShopEditor from "@/components/admin/ShopEditor";
 import { shopSections } from "@/data/products";
 import { fallbackShopPage, type ShopPageContent } from "@/data/shop-page";
 import { getDraftWebsite } from "@/lib/supabase/catalog";
+import { hiddenSectionIds } from "@/lib/shop-visibility";
 
 export const dynamic = "force-dynamic";
 
@@ -19,12 +20,14 @@ export default async function AdminShopPage({
   const savedSections = new Map(
     (shopPage.sections ?? []).map((section) => [section.sectionKey, section])
   );
+  const hidden = new Set(hiddenSectionIds(shopPage));
   const sections = shopSections.map((section) => {
     const saved = savedSections.get(section.id);
     return {
       sectionKey: section.id,
       title: saved?.title || section.title,
       subtitle: saved?.subtitle || section.subtitle,
+      visible: !hidden.has(section.id),
     };
   });
   const notice = query.published

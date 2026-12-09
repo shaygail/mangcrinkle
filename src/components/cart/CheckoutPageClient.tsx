@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import CheckoutForm, {
@@ -12,6 +12,7 @@ import {
 } from "@/lib/order-session";
 import { confirmPickupLabel, type StorefrontCopy } from "@/data/storefront-copy";
 import type { StoreOutlet } from "@/data/store-outlet";
+import { bookableWindows } from "@/lib/shop-visibility";
 
 export default function CheckoutPageClient({
   copy,
@@ -23,6 +24,12 @@ export default function CheckoutPageClient({
   const router = useRouter();
   const { items, hydrated } = useCart();
   const [pickupSummary, setPickupSummary] = useState("");
+  const windows = useMemo(() => bookableWindows(outlet), [outlet]);
+  const closed = outlet.ordersPaused
+    ? outlet.ordersPausedNote || "Orders are paused right now. Check back soon."
+    : windows.length === 0
+      ? "No pickup times are open right now."
+      : "";
 
   useEffect(() => {
     if (!hydrated) return;
@@ -30,14 +37,23 @@ export default function CheckoutPageClient({
       router.replace("/cart");
       return;
     }
-    const session = loadPickupSession(outlet.pickupWindows);
+    if (closed) return;
+    const session = loadPickupSession(windows);
     setPickupSummary(session.summary);
-  }, [hydrated, items.length, router, outlet.pickupWindows]);
+  }, [closed, hydrated, items.length, router, windows]);
 
   const handleSuccess = (orderId: string, meta: CheckoutSuccessMeta) => {
     saveOrderConfirm({ orderId, ...meta });
     router.push("/order/confirmation");
   };
+
+  if (hydrated && items.length > 0 && closed) {
+    return (
+      <div className="bg-mang-cream-light min-h-[50vh] flex items-center justify-center px-6">
+        <p className="max-w-md text-center text-sm text-mang-brown">{closed}</p>
+      </div>
+    );
+  }
 
   if (!hydrated || items.length === 0 || !pickupSummary) {
     return (

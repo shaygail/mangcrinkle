@@ -1,5 +1,6 @@
 import { CartItem, MilkType, Product } from "@/types";
 import { getProductById } from "@/data/products";
+import { namedPackCount } from "@/lib/images";
 
 export const ALT_MILK_PRICE = 1.0;
 export const PREMIUM_UPGRADE = 0.5;
@@ -21,17 +22,13 @@ export function isPack(product: Product): boolean {
   return product.category === "crinkle-pack";
 }
 
-/** Flavour-mixing packs only. Fixed packs sell at their own price. */
+/** A named box is built by the customer, even when the saved size is still 1. */
 export function isConfigurablePack(product: Product): boolean {
-  return isPack(product) && product.mixedFlavours === true;
+  return isPack(product) && (product.mixedFlavours === true || getPackSize(product) > 1);
 }
 
 export function getPackSize(product: Product): number {
-  if (product.packSize && product.packSize > 0) return product.packSize;
-  if (product.id === "pack-3") return 3;
-  if (product.id === "pack-6") return 6;
-  if (product.id === "pack-12") return 12;
-  return 0;
+  return namedPackCount(product) ?? (product.packSize && product.packSize > 0 ? product.packSize : 0);
 }
 
 export function getCrinkleUpgradeFee(

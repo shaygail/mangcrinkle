@@ -76,6 +76,14 @@ test("packs and drinks are not the same picture", () => {
     image: PLACEHOLDERS.pack,
   });
   assert.equal(flavourImage(namedTwelve).includes("pack-12"), true);
+  const tikim = item({
+    id: "just-a-tikim-3-pack",
+    name: "Just a Tikim — 3 Pack",
+    category: "crinkle-pack",
+    packSize: 1,
+    image: PLACEHOLDERS.pack,
+  });
+  assert.equal(flavourImage(tikim).includes("pack-3"), true);
   assert.deepEqual(splitPackName(barangay.name), {
     title: "For the Whole Barangay",
     size: "12 Pack",

@@ -57,12 +57,7 @@ function packCopy(pack: {
   builderTitle?: string;
   builderSubtitle?: string;
 }, packSize: number) {
-  const slotsLabel =
-    packSize >= 12
-      ? "Physical Box Slots (12 Pack)"
-      : packSize === 3
-        ? "Physical Box Slots (3 Pack)"
-        : "Physical Box Slots (6 Pack)";
+  const slotsLabel = `Physical Box Slots (${packSize} Pack)`;
 
   return {
     title: pack.builderTitle || pack.name,

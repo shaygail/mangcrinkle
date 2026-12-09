@@ -21,12 +21,14 @@ type ShopSection = (typeof shopSections)[number];
 interface ShopContentProps {
   content: ShopPageContent;
   sections: ShopSection[];
+  filters?: { id: ShopFilter; label: string }[];
   activeFilter?: ShopFilter;
 }
 
 export default function ShopContent({
   content,
   sections,
+  filters = shopFilters,
   activeFilter = "all",
 }: ShopContentProps) {
   const { products } = useProducts();
@@ -37,8 +39,6 @@ export default function ShopContent({
     activeFilter === "all"
       ? sections
       : sections.filter((s) => s.filter === activeFilter);
-
-  const filters = shopFilters;
 
   return (
     <div className="bg-mang-cream-light min-h-screen">
