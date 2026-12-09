@@ -122,7 +122,7 @@ export const fallbackHomepage: HomepageContent = {
   footerExploreLinks: [
     { label: "Our Story", href: "/" },
     { label: "Pickup Locations", href: "/pickup" },
-    { label: "FAQ", href: "/shop" },
+    { label: "FAQ", href: "/faq" },
   ],
   footerSocialLinks: [
     { label: "Instagram", href: "#" },

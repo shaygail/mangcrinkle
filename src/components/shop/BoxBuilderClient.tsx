@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { notFound } from "next/navigation";
 import { useProducts } from "@/context/ProductsContext";
 import { useCart } from "@/context/CartContext";
-import { getBoxBuilderFlavours, getProductById } from "@/data/products";
+import { getBoxBuilderGroups, getProductById } from "@/data/products";
 import { resolveProductImage } from "@/lib/images";
 import {
   calculatePackUnitPrice,
@@ -82,7 +82,7 @@ export default function BoxBuilderClient({ packId }: BoxBuilderClientProps) {
   const { addItem, openCart } = useCart();
   const pack = getProductById(products, packId);
   const packSize = pack && isPack(pack) ? getPackSize(pack) : 0;
-  const flavours = getBoxBuilderFlavours(products);
+  const flavourGroups = getBoxBuilderGroups(products, pack);
 
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [addedOpen, setAddedOpen] = useState(false);
@@ -238,75 +238,67 @@ export default function BoxBuilderClient({ packId }: BoxBuilderClientProps) {
           </div>
         </section>
 
-        <section className="space-y-4">
-          {flavours.map((flavour) => {
-            const selected = counts[flavour.id] ?? 0;
-            const canAdd = filled < packSize;
-            return (
-              <article
-                key={flavour.id}
-                className="overflow-hidden bg-mang-cream-light"
-              >
-                <div className="relative h-[140px] bg-mang-cream">
-                  <ProductImage
-                    src={resolveProductImage(flavour)}
-                    alt={flavour.name}
-                    fallback={resolveProductImage(flavour)}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 768px) 100vw, 768px"
-                  />
-                  {flavour.badge && (
-                    <span className="absolute top-3 left-3 z-[1] bg-mang-orange-bright text-mang-brown text-xs font-extrabold px-3 py-1.5 rounded-full uppercase border-[1.5px] border-mang-brown">
-                      {flavour.badge}
-                    </span>
-                  )}
-                </div>
-                <div className="p-4 space-y-3">
-                  <div className="space-y-1">
-                    <h3 className="menu-product-title text-[22px] text-mang-brown tracking-wide uppercase leading-tight">
-                      {flavour.name}
-                    </h3>
-                    <p className="text-xs text-mang-brown-mid leading-[18px] line-clamp-2">
-                      {flavour.description}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-xs font-bold text-mang-brown">
-                      Selected: {selected}
-                    </p>
-                    <div className="inline-flex items-center gap-4 rounded-full border-2 border-mang-brown bg-mang-cream-light px-3.5 py-2 font-extrabold">
-                      <button
-                        type="button"
-                        aria-label={`Remove one ${flavour.name}`}
-                        disabled={selected === 0}
-                        onClick={() =>
-                          setFlavourCount(flavour.id, selected - 1)
-                        }
-                        className="min-h-8 min-w-8 text-lg text-mang-brown-mid disabled:opacity-40"
-                      >
-                        −
-                      </button>
-                      <span className="min-w-4 text-center text-base text-mang-brown">
-                        {selected}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`Add one ${flavour.name}`}
-                        disabled={!canAdd}
-                        onClick={() =>
-                          setFlavourCount(flavour.id, selected + 1)
-                        }
-                        className="min-h-8 min-w-8 text-lg disabled:text-[#a89890] text-mang-brown-mid"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+        <section className="space-y-6">
+          {flavourGroups.map((group) => (
+            <div key={group.id}>
+              <h2 className="menu-title-3d text-[22px] leading-none text-mang-brown sm:text-[28px]">
+                {group.label}
+              </h2>
+              <div className="mt-2 divide-y divide-mang-brown/10 border-y border-mang-brown/10">
+                {group.flavours.map((flavour) => {
+                  const selected = counts[flavour.id] ?? 0;
+                  const canAdd = filled < packSize;
+                  return (
+                    <article
+                      key={flavour.id}
+                      className="flex items-center gap-3 py-2"
+                    >
+                      <div className="relative size-12 shrink-0 overflow-hidden bg-mang-cream sm:size-14">
+                        <ProductImage
+                          src={resolveProductImage(flavour)}
+                          alt=""
+                          fallback={resolveProductImage(flavour)}
+                          fill
+                          className="object-cover"
+                          sizes="56px"
+                        />
+                      </div>
+                      <h3 className="min-w-0 flex-1 menu-product-title text-[15px] leading-tight tracking-wide text-mang-brown uppercase sm:text-lg">
+                        {flavour.name}
+                      </h3>
+                      <div className="inline-flex shrink-0 items-center rounded-full border-2 border-mang-brown bg-mang-cream-light font-extrabold">
+                        <button
+                          type="button"
+                          aria-label={`Remove one ${flavour.name}`}
+                          disabled={selected === 0}
+                          onClick={() =>
+                            setFlavourCount(flavour.id, selected - 1)
+                          }
+                          className="inline-flex size-11 items-center justify-center text-lg text-mang-brown-mid disabled:opacity-40"
+                        >
+                          −
+                        </button>
+                        <span className="min-w-4 text-center text-base text-mang-brown">
+                          {selected}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Add one ${flavour.name}`}
+                          disabled={!canAdd}
+                          onClick={() =>
+                            setFlavourCount(flavour.id, selected + 1)
+                          }
+                          className="inline-flex size-11 items-center justify-center text-lg text-mang-brown-mid disabled:text-[#a89890]"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </section>
       </div>
 

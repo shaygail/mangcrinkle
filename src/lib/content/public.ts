@@ -3,12 +3,14 @@ import {
   fallbackOrderSteps,
   fallbackTestimonials,
 } from "@/data/homepage";
+import { fallbackFaq, type FaqPageContent } from "@/data/faq";
 import { fallbackProducts } from "@/data/products";
 import { fallbackShopPage } from "@/data/shop-page";
 import { fallbackStorefrontCopy } from "@/data/storefront-copy";
 import { fallbackStoreOutlet, publicOutlet } from "@/data/store-outlet";
 import {
   getPublishedCopy,
+  getPublishedFaq,
   getPublishedHomepage,
   getPublishedOrderSteps,
   getPublishedOutlet,
@@ -38,6 +40,23 @@ function fillFromFallback<T extends object>(value: T | null, fallback: T): T {
 export async function getProducts() {
   if (!isSupabaseConfigured()) return fallbackProducts;
   return getPublishedProducts();
+}
+
+export async function getFaq(): Promise<FaqPageContent> {
+  if (!isSupabaseConfigured()) return fallbackFaq;
+  const published = await getPublishedFaq();
+  if (!published?.title?.trim()) return fallbackFaq;
+  const items = Array.isArray(published.items) ? published.items : [];
+  return {
+    title: published.title.trim(),
+    intro: published.intro?.trim() ?? "",
+    items: items
+      .map((item) => ({
+        question: item?.question?.trim() ?? "",
+        answer: item?.answer?.trim() ?? "",
+      }))
+      .filter((item) => item.question && item.answer),
+  };
 }
 
 export async function getHomepage() {

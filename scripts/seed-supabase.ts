@@ -6,6 +6,7 @@
  */
 import "dotenv/config";
 import { createClient } from "@supabase/supabase-js";
+import { fallbackFaq } from "../src/data/faq";
 import { fallbackHomepage, fallbackOrderSteps, fallbackTestimonials } from "../src/data/homepage";
 import { fallbackProducts } from "../src/data/products";
 import { fallbackShopPage } from "../src/data/shop-page";
@@ -157,6 +158,7 @@ async function main() {
     { key: "storefront_copy", payload: fallbackStorefrontCopy },
     { key: "testimonials", payload: fallbackTestimonials },
     { key: "order_steps", payload: fallbackOrderSteps },
+    { key: "faq", payload: fallbackFaq },
   ];
   for (const doc of drafts) {
     const { data: existing } = await supabase

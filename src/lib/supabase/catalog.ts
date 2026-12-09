@@ -1,3 +1,4 @@
+import type { FaqPageContent } from "@/data/faq";
 import type { HomepageContent, HomepageTestimonial, OrderStep } from "@/data/homepage";
 import type { ShopPageContent } from "@/data/shop-page";
 import type { StoreOutlet } from "@/data/store-outlet";
@@ -368,6 +369,10 @@ export function blankCopy(): StorefrontCopy {
     confirmationBody: "",
     confirmationCta: "",
   };
+}
+
+export async function getPublishedFaq(): Promise<FaqPageContent | null> {
+  return getPublishedWebsite<FaqPageContent>("faq");
 }
 
 export async function getPublishedHomepage(): Promise<HomepageContent | null> {

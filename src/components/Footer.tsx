@@ -4,6 +4,7 @@ import { sanitizeHref } from "@/lib/urls";
 
 function footerHref(label: string, href: string) {
   const safe = sanitizeHref(href);
+  if (label.trim().toLowerCase() === "faq") return "/faq";
   if (
     label.toLowerCase().includes("pickup") ||
     safe === "/#order" ||

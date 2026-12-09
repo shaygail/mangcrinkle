@@ -7,6 +7,7 @@ const links: { href: string; label: string; exact?: boolean }[] = [
   { href: "/admin", label: "Overview", exact: true },
   { href: "/admin/products", label: "Products" },
   { href: "/admin/shop", label: "Shop" },
+  { href: "/admin/faq", label: "FAQ" },
   { href: "/admin/website", label: "Homepage" },
   { href: "/admin/media", label: "Media Library" },
   { href: "/admin/drafts", label: "Drafts & History" },

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { FaqItem } from "@/data/faq";
 import { dollarsToCents } from "@/lib/supabase/menu";
 import { blankHomepage, getDraftWebsite } from "@/lib/supabase/catalog";
 import { createSessionClient } from "@/lib/supabase/clients";
@@ -27,6 +28,7 @@ const CATEGORIES = [
 function refreshSite(sku?: string) {
   revalidatePath("/", "layout");
   revalidatePath("/shop", "layout");
+  revalidatePath("/faq");
   revalidatePath("/admin", "layout");
   if (sku) {
     revalidatePath(`/shop/${sku}`);
@@ -266,7 +268,8 @@ export async function saveProductAction(
     featured: formData.get("featuredOnShop") === "on",
     available,
     allowsMixedFlavours: false,
-    showInBoxBuilder: formData.get("showInBoxBuilder") === "on",
+    showInBoxBuilder:
+      category === "lava" ? false : formData.get("showInBoxBuilder") === "on",
     variants,
   };
 
@@ -548,6 +551,58 @@ export async function saveShopAction(
   redirect(`/admin/shop?${intent === "publish" ? "published=1" : "saved=1"}`);
 }
 
+function readFaqItems(formData: FormData): { items: FaqItem[] } | { error: string } {
+  const items: FaqItem[] = [];
+  for (let index = 0; index < 40; index += 1) {
+    const hasQuestion = formData.has(`question:${index}`);
+    const hasAnswer = formData.has(`answer:${index}`);
+    if (!hasQuestion && !hasAnswer) break;
+    const question = String(formData.get(`question:${index}`) ?? "").trim();
+    const answer = String(formData.get(`answer:${index}`) ?? "").trim();
+    if (!question && !answer) continue;
+    if (!question || !answer) return { error: "Each question needs an answer." };
+    items.push({ question, answer });
+  }
+  if (items.length === 0) return { error: "Add at least one question." };
+  return { items };
+}
+
+export async function saveFaqAction(
+  _prev: EditorState,
+  formData: FormData
+): Promise<EditorState> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
+  const title = String(formData.get("faqTitle") ?? "").trim();
+  if (!title) return { error: "The FAQ page needs a title." };
+  const parsed = readFaqItems(formData);
+  if ("error" in parsed) return { error: parsed.error };
+
+  const current = await getDraftWebsite("faq");
+  const supabase = await createSessionClient();
+  const intent = String(formData.get("intent") ?? "draft");
+  const { error } = await supabase.rpc("save_website_content", {
+    doc_key: "faq",
+    payload: {
+      title,
+      intro: String(formData.get("faqIntro") ?? "").trim(),
+      items: parsed.items,
+    },
+    expected_revision: Number(formData.get("revision") ?? current?.revision ?? 0),
+    do_publish: intent === "publish",
+  });
+  if (error) {
+    if (error.message.includes("revision conflict")) {
+      return { error: "Someone else saved the FAQ. Reload, then try again." };
+    }
+    return { error: "Couldn’t save the FAQ. Please try again." };
+  }
+
+  refreshSite();
+  redirect(`/admin/faq?${intent === "publish" ? "published=1" : "saved=1"}`);
+}
+
 async function storeProductPhoto(file: File): Promise<{ url: string } | { error: string }> {
   if (file.size > 5_000_000) return { error: "Photos need to be 5 MB or smaller." };
   if (!file.type.startsWith("image/")) return { error: "Choose a JPG, PNG, or WebP photo." };
@@ -679,6 +734,28 @@ export async function deleteWebsiteItemAction(formData: FormData): Promise<void>
 
   const kind = String(formData.get("kind") ?? "");
   const index = Number(formData.get("index"));
+  if (kind === "faq") {
+    if (!Number.isInteger(index) || index < 0) redirect("/admin/faq?error=delete");
+    const row = await getDraftWebsite("faq");
+    const payload = (row?.draft_payload ?? {}) as {
+      title?: string;
+      intro?: string;
+      items?: FaqItem[];
+    };
+    const items = Array.isArray(payload.items) ? [...payload.items] : [];
+    if (!row || index >= items.length) redirect("/admin/faq?error=delete");
+    items.splice(index, 1);
+    const supabase = await createSessionClient();
+    const { error } = await supabase.rpc("save_website_content", {
+      doc_key: "faq",
+      payload: { ...payload, items },
+      expected_revision: row.revision ?? 0,
+      do_publish: row.status === "published",
+    });
+    if (error) redirect("/admin/faq?error=delete");
+    refreshSite();
+    redirect("/admin/faq?deleted=1");
+  }
   const key = kind === "testimonial" ? "testimonials" : kind === "step" ? "order_steps" : "";
   if (!key || !Number.isInteger(index) || index < 0) {
     redirect("/admin/website?error=delete");

@@ -153,6 +153,9 @@ export default function ProductEditor({
             <input type="checkbox" name="showInBoxBuilder" defaultChecked={Boolean(product?.showInBoxBuilder)} />
             Can be chosen in the box builder
           </label>
+          <p className="text-[13px] text-mang-brown-mid">
+            Lava crinkles stay out of boxes. They are sold on their own.
+          </p>
         </div>
       </div>
 

@@ -11,6 +11,7 @@ const links = [
   { href: "/shop", label: "Shop" },
   { href: "/#story", label: "Story" },
   { href: "/pickup", label: "Pickup" },
+  { href: "/faq", label: "FAQ" },
 ];
 
 function isActive(pathname: string, href: string) {

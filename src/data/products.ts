@@ -38,6 +38,8 @@ export const fallbackProducts: Product[] = [
     image: cookieImg,
     category: "crinkle-standard",
     tier: "Standard",
+    showInBoxBuilder: true,
+    boxBuilderSortOrder: 7,
   },
   {
     id: "chocolate-mint",
@@ -47,6 +49,8 @@ export const fallbackProducts: Product[] = [
     image: cookieImg,
     category: "crinkle-standard",
     tier: "Standard",
+    showInBoxBuilder: true,
+    boxBuilderSortOrder: 8,
   },
   // Premium – $5.00 each
   {
@@ -88,6 +92,8 @@ export const fallbackProducts: Product[] = [
     category: "crinkle-premium",
     tier: "Premium",
     badge: "Premium",
+    showInBoxBuilder: true,
+    boxBuilderSortOrder: 3,
   },
   // Signature premium – $5.50 each
   {
@@ -99,6 +105,8 @@ export const fallbackProducts: Product[] = [
     category: "crinkle-signature",
     tier: "Signature Premium",
     badge: "Signature",
+    showInBoxBuilder: true,
+    boxBuilderSortOrder: 6,
   },
   {
     id: "ube-matcha",
@@ -109,6 +117,8 @@ export const fallbackProducts: Product[] = [
     category: "crinkle-signature",
     tier: "Signature Premium",
     badge: "Signature",
+    showInBoxBuilder: true,
+    boxBuilderSortOrder: 5,
   },
   // Crinkle packs
   {
@@ -173,8 +183,6 @@ export const fallbackProducts: Product[] = [
     badge: "Gooey Lava Core",
     featuredOnShop: true,
     shopSortOrder: 4,
-    showInBoxBuilder: true,
-    boxBuilderSortOrder: 4,
   },
   {
     id: "lava-3",
@@ -368,26 +376,135 @@ export function getCrinkleFlavours(products: Product[]): Product[] {
   );
 }
 
-/** Curated flavours for the Box Builder — driven by CMS flags when set. */
-const DEFAULT_BOX_BUILDER_FLAVOUR_IDS = [
-  "classic-chocolate",
-  "ube",
-  "coconut-pandan",
-  "lava-choco",
-] as const;
+export type BoxBuilderLine = "classic" | "crunch";
 
-export function getBoxBuilderFlavours(products: Product[]): Product[] {
-  const flagged = products
-    .filter((p) => p.showInBoxBuilder)
-    .sort(
-      (a, b) => (a.boxBuilderSortOrder ?? 0) - (b.boxBuilderSortOrder ?? 0)
+export type BoxBuilderGroup = {
+  id: BoxBuilderLine;
+  label: string;
+  flavours: Product[];
+};
+
+const BOX_BUILDER_LABELS: Record<BoxBuilderLine, string> = {
+  classic: "Classic",
+  crunch: "Crunch",
+};
+
+type FlavourMatcher = (product: Product) => boolean;
+
+function boxFlavourText(product: Product): string {
+  return `${product.name} ${product.id}`.toLowerCase();
+}
+
+/** Lava is sold on its own and is never a box flavour. */
+export function isLavaProduct(product: Product): boolean {
+  const text = `${product.name} ${product.id} ${product.category}`.toLowerCase();
+  return product.category === "lava" || /\blava\b/.test(text);
+}
+
+function isBoxFlavourCandidate(product: Product): boolean {
+  if (product.available === false || isLavaProduct(product)) return false;
+  if (
+    product.category !== "crinkle-standard" &&
+    product.category !== "crinkle-premium" &&
+    product.category !== "crinkle-signature"
+  ) {
+    return false;
+  }
+  if ((product.packSize ?? 1) > 1) return false;
+  return true;
+}
+
+const CLASSIC_BOX_MATCHERS: FlavourMatcher[] = [
+  (product) => {
+    const text = boxFlavourText(product);
+    return /\bube\b/.test(text) && !text.includes("matcha") && !/\bcrunch\b/.test(text);
+  },
+  (product) => boxFlavourText(product).includes("pandan"),
+  (product) => boxFlavourText(product).includes("butternut"),
+  (product) => {
+    const text = boxFlavourText(product);
+    return (
+      text.includes("choco") &&
+      !/butternut|mint|pistachio|matcha|velvet/.test(text)
     );
+  },
+];
 
-  if (flagged.length > 0) return flagged;
+const CRUNCH_BOX_MATCHERS: FlavourMatcher[] = [
+  (product) => {
+    const text = boxFlavourText(product);
+    return text.includes("ube") && text.includes("matcha");
+  },
+  (product) => boxFlavourText(product).includes("pistachio"),
+  (product) => boxFlavourText(product).includes("velvet"),
+  (product) => {
+    const text = boxFlavourText(product);
+    return text.includes("mint") && text.includes("choco");
+  },
+];
 
-  return DEFAULT_BOX_BUILDER_FLAVOUR_IDS.map((id) =>
-    products.find((p) => p.id === id)
-  ).filter((p): p is Product => Boolean(p));
+const BOX_BUILDER_MATCHERS: Record<BoxBuilderLine, FlavourMatcher[]> = {
+  classic: CLASSIC_BOX_MATCHERS,
+  crunch: CRUNCH_BOX_MATCHERS,
+};
+
+/** Crunch packs only offer crunch. Classic packs only offer classic. Assorted packs offer both. */
+export function boxBuilderLines(
+  pack: Pick<Product, "name" | "id" | "lineSlug" | "categorySlug">
+): BoxBuilderLine[] {
+  const blob = `${pack.name} ${pack.id} ${pack.lineSlug ?? ""} ${pack.categorySlug ?? ""}`.toLowerCase();
+  const crunch = /\bcrunch\b/.test(blob) || blob.includes("crunch-creation");
+  const classic = /\bclassic\b/.test(blob) || blob.includes("crinkle-classic");
+  if (crunch && !classic) return ["crunch"];
+  if (classic && !crunch) return ["classic"];
+  return ["classic", "crunch"];
+}
+
+function pickBoxLine(
+  products: Product[],
+  matchers: FlavourMatcher[],
+  used: Set<string>
+): Product[] {
+  const found: Product[] = [];
+  for (const matcher of matchers) {
+    const matches = products.filter(
+      (product) =>
+        !used.has(product.id) &&
+        isBoxFlavourCandidate(product) &&
+        matcher(product)
+    );
+    const preferred =
+      matches.find((product) => /\bcrunch\b/.test(product.name.toLowerCase())) ??
+      matches[0];
+    if (!preferred) continue;
+    found.push(preferred);
+    used.add(preferred.id);
+  }
+
+  const flagged = found.filter((product) => product.showInBoxBuilder);
+  return flagged.length > 0 ? flagged : found;
+}
+
+export function getBoxBuilderGroups(
+  products: Product[],
+  pack?: Pick<Product, "name" | "id" | "lineSlug" | "categorySlug">
+): BoxBuilderGroup[] {
+  const lines = pack ? boxBuilderLines(pack) : (["classic", "crunch"] as const);
+  const used = new Set<string>();
+  return lines
+    .map((id) => ({
+      id,
+      label: BOX_BUILDER_LABELS[id],
+      flavours: pickBoxLine(products, BOX_BUILDER_MATCHERS[id], used),
+    }))
+    .filter((group) => group.flavours.length > 0);
+}
+
+export function getBoxBuilderFlavours(
+  products: Product[],
+  pack?: Pick<Product, "name" | "id" | "lineSlug" | "categorySlug">
+): Product[] {
+  return getBoxBuilderGroups(products, pack).flatMap((group) => group.flavours);
 }
 
 /** Mobile shop “All” feed. Featured flags narrow it; otherwise every catalogue item shows. */
