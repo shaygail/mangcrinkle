@@ -268,20 +268,6 @@ export function formatOrderEmailHtml(order: OrderSummary): string {
 </html>`;
 }
 
-export function formatCustomerConfirmationText(order: OrderSummary): string {
-  return [
-    `Thanks for your order, ${order.customer.name}!`,
-    "",
-    `We've received your Mang Crinkle order (${order.orderId}).`,
-    "We'll be in touch shortly to confirm pickup details.",
-    "",
-    `Subtotal: $${order.subtotal.toFixed(2)}`,
-    "",
-    "See you soon!",
-    "— Mang Crinkle",
-  ].join("\n");
-}
-
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")

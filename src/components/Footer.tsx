@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getHomepage } from "@/lib/content/public";
-import { sanitizeHref } from "@/lib/urls";
+import { externalHref, sanitizeHref } from "@/lib/urls";
 
 function footerHref(label: string, href: string) {
   const safe = sanitizeHref(href);
@@ -72,10 +72,16 @@ export default async function Footer() {
               <h2 className="tracked-label mb-3 text-mang-brown">Socials</h2>
               <ul>
                 {homepage.footerSocialLinks.map((link) => {
-                  const href = sanitizeHref(link.href, "#");
+                  const href = externalHref(link.href);
+                  if (!href) return null;
                   return (
                     <li key={`${link.label}-${href}`}>
-                      <a href={href} className={footerLinkClass}>
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={footerLinkClass}
+                      >
                         {link.label}
                       </a>
                     </li>
@@ -98,7 +104,15 @@ export default async function Footer() {
           </div>
         </div>
         <p className="mt-6 text-center text-[11px] font-bold uppercase tracking-[0.22em] text-mang-brown-mid">
-          Website by SG Design
+          Website by{" "}
+          <a
+            href="https://shaygaliste.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-mang-brown"
+          >
+            SG Design
+          </a>
         </p>
       </div>
     </footer>

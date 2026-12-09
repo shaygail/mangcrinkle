@@ -372,7 +372,14 @@ export function blankCopy(): StorefrontCopy {
     checkoutSubmitCta: "",
     confirmationTitle: "",
     confirmationBody: "",
+    confirmationNext: "",
     confirmationCta: "",
+    bankAccountName: "",
+    bankName: "",
+    bankAccountNumber: "",
+    bankPaymentNote: "",
+    customerEmailSubject: "",
+    customerEmailBody: "",
   };
 }
 

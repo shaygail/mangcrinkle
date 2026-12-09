@@ -1,11 +1,10 @@
 import WebsiteEditor from "@/components/admin/WebsiteEditor";
 import { fallbackHomepage, fallbackOrderSteps, fallbackTestimonials } from "@/data/homepage";
-import { fallbackStorefrontCopy } from "@/data/storefront-copy";
+import { storefrontCopy, type StorefrontCopy } from "@/data/storefront-copy";
 import { fallbackStoreOutlet } from "@/data/store-outlet";
 import { getDraftWebsite } from "@/lib/supabase/catalog";
 import type { HomepageContent, HomepageTestimonial, OrderStep } from "@/data/homepage";
 import type { StoreOutlet } from "@/data/store-outlet";
-import type { StorefrontCopy } from "@/data/storefront-copy";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +43,7 @@ export default async function AdminWebsitePage({
       revision={homepageRow?.revision ?? 0}
       homepage={(homepageRow?.draft_payload as HomepageContent | undefined) ?? fallbackHomepage}
       outlet={(outletRow?.draft_payload as StoreOutlet | undefined) ?? fallbackStoreOutlet}
-      copy={(copyRow?.draft_payload as StorefrontCopy | undefined) ?? fallbackStorefrontCopy}
+      copy={storefrontCopy(copyRow?.draft_payload as Partial<StorefrontCopy> | undefined)}
       testimonials={
         (quotesRow?.draft_payload as HomepageTestimonial[] | undefined) ?? fallbackTestimonials
       }

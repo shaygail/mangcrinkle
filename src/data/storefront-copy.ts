@@ -8,7 +8,14 @@ export interface StorefrontCopy {
   checkoutSubmitCta: string;
   confirmationTitle: string;
   confirmationBody: string;
+  confirmationNext: string;
   confirmationCta: string;
+  bankAccountName: string;
+  bankName: string;
+  bankAccountNumber: string;
+  bankPaymentNote: string;
+  customerEmailSubject: string;
+  customerEmailBody: string;
 }
 
 export const fallbackStorefrontCopy: StorefrontCopy = {
@@ -20,11 +27,49 @@ export const fallbackStorefrontCopy: StorefrontCopy = {
   cartCheckoutCta: "Confirm pickup",
   checkoutTitle: "Confirm pickup",
   checkoutSubmitCta: "Place Order",
-  confirmationTitle: "Order is Confirmed!",
-  confirmationBody:
-    "Your fresh batch of soft-centred crinkle magic is officially locked in. Swing by during your window for the perfect warm cookie experience.",
-  confirmationCta: "← Back to Crinkle Shop",
+  confirmationTitle: "Thank you",
+  confirmationBody: "Your order has been received.",
+  confirmationNext:
+    "Please keep your order number. If you are paying on pickup, please pay when you collect your order.",
+  confirmationCta: "Back to the shop",
+  bankAccountName: "",
+  bankName: "",
+  bankAccountNumber: "",
+  bankPaymentNote: "Use your order number as the payment reference.",
+  customerEmailSubject: "Your Mang Crinkle order {orderId}",
+  customerEmailBody:
+    "Thank you, {name}. Your order has been received.\n\nPlease keep this email. Your order number is {orderId} and your total is {total}.\n\nIf you are paying on pickup, please pay when you collect your order.\n\nSee you soon!\n— Mang Crinkle",
 };
+
+const LEGACY_CONFIRMATION_TITLE = "Order is Confirmed!";
+const LEGACY_CONFIRMATION_BODY = "Your fresh batch of soft-centred";
+const LEGACY_CONFIRMATION_CTA = "← Back to Crinkle Shop";
+const BANK_FIELDS = ["bankAccountName", "bankName", "bankAccountNumber", "bankPaymentNote"] as const;
+
+/** Merge saved copy with the current defaults, and keep a cleared bank field cleared. */
+export function storefrontCopy(
+  value: Partial<StorefrontCopy> | null | undefined
+): StorefrontCopy {
+  const source = value ?? {};
+  const copy: StorefrontCopy = { ...fallbackStorefrontCopy };
+  for (const key of Object.keys(fallbackStorefrontCopy) as (keyof StorefrontCopy)[]) {
+    const current = source[key];
+    if (typeof current === "string" && current.trim()) copy[key] = current;
+  }
+  for (const key of BANK_FIELDS) {
+    if (typeof source[key] === "string") copy[key] = source[key];
+  }
+  if (copy.confirmationTitle === LEGACY_CONFIRMATION_TITLE) {
+    copy.confirmationTitle = fallbackStorefrontCopy.confirmationTitle;
+  }
+  if (copy.confirmationBody.startsWith(LEGACY_CONFIRMATION_BODY)) {
+    copy.confirmationBody = fallbackStorefrontCopy.confirmationBody;
+  }
+  if (copy.confirmationCta === LEGACY_CONFIRMATION_CTA) {
+    copy.confirmationCta = fallbackStorefrontCopy.confirmationCta;
+  }
+  return copy;
+}
 
 /** Old card-checkout labels stay wrong even if a saved draft still has them. */
 export function confirmPickupLabel(label: string) {

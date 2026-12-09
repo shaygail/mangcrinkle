@@ -5,7 +5,7 @@ import {
   generateOrderId,
   validateOrderRequest,
 } from "@/lib/order";
-import { getProducts, getStoreOutlet } from "@/lib/content/public";
+import { getProducts, getStoreOutlet, getStorefrontCopy } from "@/lib/content/public";
 import { bookableWindows } from "@/lib/shop-visibility";
 
 export async function POST(request: Request) {
@@ -28,7 +28,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: validated.error }, { status: 400 });
   }
 
-  const [products, outlet] = await Promise.all([getProducts(), getStoreOutlet()]);
+  const [products, outlet, copy] = await Promise.all([
+    getProducts(),
+    getStoreOutlet(),
+    getStorefrontCopy(),
+  ]);
   const notes = validated.data.customer.notes ?? "";
   const openWindows = bookableWindows(outlet);
   if (outlet.ordersPaused) {
@@ -54,7 +58,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: summary.error }, { status: 400 });
   }
 
-  const sent = await sendOrderEmails(summary);
+  const sent = await sendOrderEmails(summary, copy);
   if (!sent.ok) {
     return NextResponse.json({ error: sent.error }, { status: 502 });
   }

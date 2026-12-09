@@ -470,6 +470,11 @@ export async function saveWebsiteAction(
     ctaBody: String(formData.get("ctaBody") ?? "").trim(),
     footerTagline: String(formData.get("footerTagline") ?? "").trim(),
     siteDescription: String(formData.get("siteDescription") ?? "").trim(),
+    footerSocialLinks: [
+      { label: "Instagram", href: String(formData.get("instagramUrl") ?? "").trim() },
+      { label: "Facebook", href: String(formData.get("facebookUrl") ?? "").trim() },
+      { label: "TikTok", href: String(formData.get("tiktokUrl") ?? "").trim() },
+    ],
     heroButtonLink: "/shop",
     heroImage: String(formData.get("heroImage") ?? "").trim() || String((current?.draft_payload as { heroImage?: string } | null)?.heroImage ?? ""),
   };
@@ -547,7 +552,16 @@ export async function saveWebsiteAction(
     ...(copy?.draft_payload ?? {}),
     cartTitle: String(formData.get("cartTitle") ?? "").trim(),
     cartEmptyBody: String(formData.get("cartEmptyBody") ?? "").trim(),
+    confirmationTitle: String(formData.get("confirmationTitle") ?? "").trim(),
     confirmationBody: String(formData.get("confirmationBody") ?? "").trim(),
+    confirmationNext: String(formData.get("confirmationNext") ?? "").trim(),
+    confirmationCta: String(formData.get("confirmationCta") ?? "").trim(),
+    bankAccountName: String(formData.get("bankAccountName") ?? "").trim(),
+    bankName: String(formData.get("bankName") ?? "").trim(),
+    bankAccountNumber: String(formData.get("bankAccountNumber") ?? "").trim(),
+    bankPaymentNote: String(formData.get("bankPaymentNote") ?? "").trim(),
+    customerEmailSubject: String(formData.get("customerEmailSubject") ?? "").trim(),
+    customerEmailBody: String(formData.get("customerEmailBody") ?? "").trim(),
   });
 
   refreshSite();

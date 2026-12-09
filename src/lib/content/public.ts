@@ -6,7 +6,7 @@ import {
 import { fallbackFaq, type FaqPageContent } from "@/data/faq";
 import { fallbackProducts } from "@/data/products";
 import { fallbackShopPage } from "@/data/shop-page";
-import { fallbackStorefrontCopy } from "@/data/storefront-copy";
+import { fallbackStorefrontCopy, storefrontCopy } from "@/data/storefront-copy";
 import { fallbackStoreOutlet, publicOutlet } from "@/data/store-outlet";
 import {
   getPublishedCopy,
@@ -86,7 +86,7 @@ export async function getShopPage() {
 
 export async function getStorefrontCopy() {
   if (!isSupabaseConfigured()) return fallbackStorefrontCopy;
-  return fillFromFallback(await getPublishedCopy(), fallbackStorefrontCopy);
+  return storefrontCopy(await getPublishedCopy());
 }
 
 export async function getStoreOutlet() {

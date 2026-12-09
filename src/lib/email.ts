@@ -1,9 +1,8 @@
 import { Resend } from "resend";
-import {
-  formatCustomerConfirmationText,
-  formatOrderEmailHtml,
-  formatOrderEmailText,
-} from "@/lib/order";
+import type { StorefrontCopy } from "@/data/storefront-copy";
+import { fallbackStorefrontCopy } from "@/data/storefront-copy";
+import { customerEmailSubject, formatCustomerEmail } from "@/lib/customer-email";
+import { formatOrderEmailHtml, formatOrderEmailText } from "@/lib/order";
 import { OrderSummary } from "@/types";
 
 const TEST_SENDER = "Mang Crinkle <onboarding@resend.dev>";
@@ -30,7 +29,8 @@ export function isEmailConfigured(): boolean {
 }
 
 export async function sendOrderEmails(
-  order: OrderSummary
+  order: OrderSummary,
+  copy: StorefrontCopy = fallbackStorefrontCopy
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const { apiKey, to, replyTo, ownerFrom, customerFrom } = getEmailConfig();
 
@@ -59,8 +59,8 @@ export async function sendOrderEmails(
     from: customerFrom,
     to: [order.customer.email],
     replyTo: replyTo ?? undefined,
-    subject: `Order received — ${order.orderId}`,
-    text: formatCustomerConfirmationText(order),
+    subject: customerEmailSubject(copy, order),
+    text: formatCustomerEmail(order, copy),
   });
 
   if (customerResult.error) {

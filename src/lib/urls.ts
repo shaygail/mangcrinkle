@@ -28,3 +28,13 @@ export function sanitizeHref(href: string, fallback = "/"): string {
 
   return fallback;
 }
+
+/** A public http(s) address, or null when the field is blank or unsafe. */
+export function externalHref(href: string): string | null {
+  const trimmed = href.trim();
+  if (!trimmed || trimmed === "#") return null;
+  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  const safe = sanitizeHref(withProtocol, "");
+  if (!safe || safe === "/") return null;
+  return safe;
+}

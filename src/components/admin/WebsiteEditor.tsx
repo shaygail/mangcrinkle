@@ -72,6 +72,15 @@ export default function WebsiteEditor({
         <Area label="Search description" name="siteDescription" defaultValue={homepage.siteDescription} />
       </Section>
 
+      <Section title="Socials">
+        <p className="text-[14px] text-mang-brown-mid">
+          Instagram, Facebook, and TikTok in the footer. Leave one blank to hide it. Publish the homepage for it to go live.
+        </p>
+        <Text label="Instagram" name="instagramUrl" defaultValue={socialHref(homepage, "Instagram")} />
+        <Text label="Facebook" name="facebookUrl" defaultValue={socialHref(homepage, "Facebook")} />
+        <Text label="TikTok" name="tiktokUrl" defaultValue={socialHref(homepage, "TikTok")} />
+      </Section>
+
       <Section title="Pickup">
         <Text label="Pickup name" name="outletName" defaultValue={outlet.name} />
         <Text label="Hours" name="outletHours" defaultValue={outlet.hours} />
@@ -140,7 +149,28 @@ export default function WebsiteEditor({
       <Section title="Cart & confirmation">
         <Text label="Cart heading" name="cartTitle" defaultValue={copy.cartTitle} />
         <Area label="Empty cart message" name="cartEmptyBody" defaultValue={copy.cartEmptyBody} />
+        <Text label="Confirmation heading" name="confirmationTitle" defaultValue={copy.confirmationTitle} />
         <Area label="Confirmation message" name="confirmationBody" defaultValue={copy.confirmationBody} />
+        <Area label="What to do next" name="confirmationNext" defaultValue={copy.confirmationNext} />
+        <Text label="Confirmation button" name="confirmationCta" defaultValue={copy.confirmationCta} />
+      </Section>
+
+      <Section title="Bank transfer">
+        <p className="text-[14px] text-mang-brown-mid">
+          Shown on the confirmation page and added to the customer email when they choose bank transfer. Leave the account blank to hide it. Publish the homepage for it to go live.
+        </p>
+        <Text label="Account name" name="bankAccountName" defaultValue={copy.bankAccountName} />
+        <Text label="Bank" name="bankName" defaultValue={copy.bankName} />
+        <Text label="Account number" name="bankAccountNumber" defaultValue={copy.bankAccountNumber} />
+        <Area label="Payment note" name="bankPaymentNote" defaultValue={copy.bankPaymentNote} />
+      </Section>
+
+      <Section title="Customer email">
+        <p className="text-[14px] text-mang-brown-mid">
+          This is the email the customer receives. Use {"{name}"}, {"{orderId}"}, and {"{total}"} where you want their name, order number, and total. The order list is added underneath. Bank details are added when they pay by transfer.
+        </p>
+        <Text label="Subject" name="customerEmailSubject" defaultValue={copy.customerEmailSubject} />
+        <Area label="Message" name="customerEmailBody" defaultValue={copy.customerEmailBody} rows={8} />
       </Section>
 
       {state.error ? (
@@ -191,6 +221,14 @@ export default function WebsiteEditor({
   );
 }
 
+function socialHref(homepage: HomepageContent, label: string) {
+  const href =
+    homepage.footerSocialLinks?.find((link) => link.label.toLowerCase() === label.toLowerCase())
+      ?.href ?? "";
+  const trimmed = href.trim();
+  return !trimmed || trimmed === "#" ? "" : trimmed;
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-4 border border-mang-brown/20 bg-white p-5">
@@ -213,13 +251,23 @@ function Text({ label, name, defaultValue }: { label: string; name: string; defa
   );
 }
 
-function Area({ label, name, defaultValue }: { label: string; name: string; defaultValue: string }) {
+function Area({
+  label,
+  name,
+  defaultValue,
+  rows = 3,
+}: {
+  label: string;
+  name: string;
+  defaultValue: string;
+  rows?: number;
+}) {
   return (
     <label className="block space-y-1.5">
       <span className="text-[11px] font-bold uppercase tracking-[0.16em]">{label}</span>
       <textarea
         name={name}
-        rows={3}
+        rows={rows}
         defaultValue={defaultValue}
         className="w-full border border-mang-brown/25 px-3 py-2.5 text-[15px]"
       />

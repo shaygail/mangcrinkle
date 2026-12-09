@@ -228,7 +228,7 @@ export default function CheckoutForm({
               {
                 id: "bank" as const,
                 title: "Bank transfer",
-                desc: "We'll email the account details with your order confirmation.",
+                desc: "Account details show on the next page and in your email.",
                 icon: "🏦",
               },
               {

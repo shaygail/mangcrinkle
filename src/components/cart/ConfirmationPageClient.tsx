@@ -10,6 +10,7 @@ import {
 } from "@/lib/order-session";
 import type { StorefrontCopy } from "@/data/storefront-copy";
 import type { StoreOutlet } from "@/data/store-outlet";
+import { bankDetailLines, hasBankDetails } from "@/lib/customer-email";
 
 export default function ConfirmationPageClient({
   copy,
@@ -40,19 +41,60 @@ export default function ConfirmationPageClient({
     );
   }
 
+  const payingByTransfer = /bank transfer/i.test(order.payment);
+  const bankLines = bankDetailLines(copy);
+  const showBank = payingByTransfer && hasBankDetails(copy);
+
   return (
     <div className="bg-mang-cream-light">
       <div className="max-w-2xl mx-auto px-5 sm:px-8 lg:px-20 pt-10 lg:pt-14 pb-16 lg:pb-20 space-y-8">
-        <div>
-          <h1 className="menu-title-3d text-5xl sm:text-6xl mb-4">
+        <div className="text-center">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-mang-brown-mid">
+            Order received
+          </p>
+          <h1 className="menu-title-3d text-5xl sm:text-6xl mt-3 mb-4">
             {copy.confirmationTitle}
           </h1>
-          <p className="text-sm italic text-mang-brown-mid max-w-md mx-auto">
+          <p className="text-base text-mang-brown max-w-md mx-auto">
             {copy.confirmationBody}
           </p>
+          {copy.confirmationNext ? (
+            <p className="mt-3 text-sm text-mang-brown-mid max-w-md mx-auto">
+              {copy.confirmationNext}
+            </p>
+          ) : null}
         </div>
 
-        <div className="bg-mang-cream border border-mang-brown/10 p-5 sm:p-6  space-y-4">
+        {showBank ? (
+          <div className="bg-white border border-mang-brown/10 p-5 sm:p-6 space-y-3">
+            <p className="menu-title-3d text-2xl">Please pay by bank transfer</p>
+            <dl className="space-y-2">
+              {bankLines.map((line) => (
+                <div key={line.label} className="flex justify-between gap-4 text-sm">
+                  <dt className="text-mang-brown-mid">{line.label}</dt>
+                  <dd className="font-bold text-mang-brown text-right">{line.value}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between gap-4 text-sm">
+                <dt className="text-mang-brown-mid">Reference</dt>
+                <dd className="font-bold text-mang-brown text-right">{order.orderId}</dd>
+              </div>
+            </dl>
+            {copy.bankPaymentNote ? (
+              <p className="text-sm text-mang-brown-mid border-t border-dashed border-mang-brown/30 pt-3">
+                {copy.bankPaymentNote}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {payingByTransfer && !showBank ? (
+          <p className="text-sm text-center text-mang-brown-mid">
+            You chose bank transfer. We will send the account details separately.
+          </p>
+        ) : null}
+
+        <div className="bg-mang-cream border border-mang-brown/10 p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <p className="menu-title-3d text-2xl">Order #{order.orderId}</p>
             <span className="bg-mang-orange-bright border border-mang-brown text-[11px] font-extrabold px-3 py-1 rounded-full uppercase">
@@ -96,7 +138,7 @@ export default function ConfirmationPageClient({
           </div>
         </div>
 
-        <div className="bg-white border border-mang-brown/10 p-5 sm:p-6  space-y-3">
+        <div className="bg-white border border-mang-brown/10 p-5 sm:p-6 space-y-3">
           <p className="menu-title-3d text-xl">Your Box Details</p>
           {order.lines.map((line) => (
             <div
