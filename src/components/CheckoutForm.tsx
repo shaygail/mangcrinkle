@@ -101,13 +101,13 @@ export default function CheckoutForm({
         return;
       }
 
-      clearCart();
       onSuccess(data.orderId, {
         lines,
         subtotal,
         pickup: pickupSummary,
         payment: paymentLabel,
       });
+      clearCart();
     } catch {
       setError("Could not reach the server. Please check your connection.");
     } finally {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import CheckoutForm, {
@@ -23,6 +23,7 @@ export default function CheckoutPageClient({
 }) {
   const router = useRouter();
   const { items, hydrated } = useCart();
+  const orderPlaced = useRef(false);
   const [pickupSummary, setPickupSummary] = useState("");
   const windows = useMemo(() => bookableWindows(outlet), [outlet]);
   const closed = outlet.ordersPaused
@@ -32,7 +33,7 @@ export default function CheckoutPageClient({
       : "";
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || orderPlaced.current) return;
     if (items.length === 0) {
       router.replace("/cart");
       return;
@@ -43,8 +44,9 @@ export default function CheckoutPageClient({
   }, [closed, hydrated, items.length, router, windows]);
 
   const handleSuccess = (orderId: string, meta: CheckoutSuccessMeta) => {
+    orderPlaced.current = true;
     saveOrderConfirm({ orderId, ...meta });
-    router.push("/order/confirmation");
+    router.replace("/order/confirmation");
   };
 
   if (hydrated && items.length > 0 && closed) {
