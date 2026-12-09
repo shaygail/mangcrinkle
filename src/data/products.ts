@@ -483,8 +483,7 @@ function pickBoxLine(
     used.add(preferred.id);
   }
 
-  const flagged = found.filter((product) => product.showInBoxBuilder);
-  return flagged.length > 0 ? flagged : found;
+  return found;
 }
 
 export function getBoxBuilderGroups(

@@ -106,6 +106,21 @@ function liveMenu(): Product[] {
   return live;
 }
 
+test("OG favourites stay in the box when only one is flagged for the builder", () => {
+  const live = liveMenu();
+  live.forEach((product) => {
+    product.showInBoxBuilder = product.id === "chocolate";
+  });
+  const classic = getBoxBuilderGroups(live, {
+    id: "just-a-tikim-3-pack",
+    name: "Just a Tikim — 3 Pack",
+  }).find((group) => group.id === "classic");
+  assert.deepEqual(
+    classic?.flavours.map((flavour) => flavour.id),
+    ["ube-mine", "pandan", "butternut", "chocolate"]
+  );
+});
+
 test("live menu names land in the right box", () => {
   const live = liveMenu();
 
