@@ -33,7 +33,6 @@ export default function WebsiteEditor({
     <>
     <form action={action} className="mx-auto max-w-3xl space-y-6">
       <input type="hidden" name="revision" value={revision} />
-      <input type="hidden" name="heroImage" value={homepage.heroImage} />
       <div>
         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-mang-brown-mid/70">
           Website
@@ -59,6 +58,13 @@ export default function WebsiteEditor({
         <Area label="Hero description" name="heroDescription" defaultValue={homepage.heroDescription} />
         <Text label="Hero button" name="heroButtonText" defaultValue={homepage.heroButtonText} />
         <Text label="Fan favourites heading" name="bestSellersTitle" defaultValue={homepage.bestSellersTitle} />
+        <Photo
+          label="Hero photo"
+          name="heroImage"
+          fileName="heroPhoto"
+          current={homepage.heroImage}
+          hint="The full-screen photo behind the logo. JPG, PNG, or WebP. 5 MB max. Leave the file empty to keep the current picture. Publish the homepage for it to go live."
+        />
       </Section>
 
       <Section title="Story & closing banner">
@@ -66,6 +72,13 @@ export default function WebsiteEditor({
         <Area label="Story" name="storyBody" defaultValue={homepage.storyBody} />
         <Text label="Banner title" name="ctaTitle" defaultValue={homepage.ctaTitle} />
         <Area label="Banner text" name="ctaBody" defaultValue={homepage.ctaBody} />
+        <Photo
+          label="Banner photo"
+          name="ctaBackgroundImage"
+          fileName="ctaPhoto"
+          current={homepage.ctaBackgroundImage}
+          hint="The photo behind the closing banner. JPG, PNG, or WebP. 5 MB max. Leave the file empty to keep the current picture."
+        />
         <Text label="Footer line" name="footerTagline" defaultValue={homepage.footerTagline} />
         <Area label="Search description" name="siteDescription" defaultValue={homepage.siteDescription} />
       </Section>
@@ -226,6 +239,43 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="font-display text-[28px] tracking-wide">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function Photo({
+  label,
+  name,
+  fileName,
+  current,
+  hint,
+}: {
+  label: string;
+  name: string;
+  fileName: string;
+  current: string;
+  hint: string;
+}) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-[11px] font-bold uppercase tracking-[0.16em]">{label}</span>
+      {current ? (
+        <img
+          src={current}
+          alt=""
+          className="h-40 w-full border border-mang-brown/20 bg-mang-cream object-cover"
+        />
+      ) : (
+        <p className="text-[14px] text-mang-brown-mid">No photo yet.</p>
+      )}
+      <input type="hidden" name={name} value={current} />
+      <input
+        type="file"
+        name={fileName}
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        className="block w-full text-[14px] file:mr-3 file:border file:border-mang-brown file:bg-mang-orange-bright file:px-3 file:py-2 file:text-[11px] file:font-extrabold file:uppercase file:tracking-[0.14em] file:text-mang-brown"
+      />
+      <span className="block text-[12px] text-mang-brown-mid">{hint}</span>
+    </label>
   );
 }
 

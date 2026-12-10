@@ -6,7 +6,7 @@ export const PLACEHOLDERS = {
   drinkIced: "/images/placeholders/drink-iced.svg",
   lava: "/images/placeholders/lava.svg",
   pack: "/images/placeholders/pack.svg",
-  hero: "/images/figma/hero-crinkles.jpg",
+  hero: "/images/figma/homepage-hero.png",
 } as const;
 
 const GENERIC_ART = new Set<string>([

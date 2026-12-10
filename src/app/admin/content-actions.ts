@@ -456,6 +456,22 @@ export async function saveWebsiteAction(
   if (!heroTitle) return { error: "The homepage needs a headline." };
 
   const current = await getDraftWebsite("homepage");
+  const currentHomepage = (current?.draft_payload ?? {}) as {
+    heroImage?: string;
+    ctaBackgroundImage?: string;
+  };
+  const heroImage = await keptOrUploadedImage(
+    formData.get("heroPhoto"),
+    String(formData.get("heroImage") ?? "").trim() || String(currentHomepage.heroImage ?? "")
+  );
+  if ("error" in heroImage) return { error: heroImage.error };
+  const ctaBackgroundImage = await keptOrUploadedImage(
+    formData.get("ctaPhoto"),
+    String(formData.get("ctaBackgroundImage") ?? "").trim() ||
+      String(currentHomepage.ctaBackgroundImage ?? "")
+  );
+  if ("error" in ctaBackgroundImage) return { error: ctaBackgroundImage.error };
+
   const homepage = {
     ...blankHomepage(),
     ...(current?.draft_payload ?? {}),
@@ -478,7 +494,8 @@ export async function saveWebsiteAction(
     ],
     googleReviewUrl: String(formData.get("googleReviewUrl") ?? "").trim(),
     heroButtonLink: "/shop",
-    heroImage: String(formData.get("heroImage") ?? "").trim() || String((current?.draft_payload as { heroImage?: string } | null)?.heroImage ?? ""),
+    heroImage: heroImage.url,
+    ctaBackgroundImage: ctaBackgroundImage.url,
   };
 
   const supabase = await createSessionClient();
@@ -677,12 +694,27 @@ export async function saveFaqAction(
   redirect(`/admin/faq?${intent === "publish" ? "published=1" : "saved=1"}`);
 }
 
+async function keptOrUploadedImage(
+  file: FormDataEntryValue | null,
+  currentUrl: string
+): Promise<{ url: string } | { error: string }> {
+  if (!(file instanceof File) || file.size === 0) return { url: currentUrl };
+  return storeUploadedPhoto(file, "homepage");
+}
+
 async function storeProductPhoto(file: File): Promise<{ url: string } | { error: string }> {
+  return storeUploadedPhoto(file, "products");
+}
+
+async function storeUploadedPhoto(
+  file: File,
+  folder: "products" | "homepage"
+): Promise<{ url: string } | { error: string }> {
   if (file.size > 5_000_000) return { error: "Photos need to be 5 MB or smaller." };
   if (!file.type.startsWith("image/")) return { error: "Choose a JPG, PNG, or WebP photo." };
 
   const safeName = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
-  const path = `products/${crypto.randomUUID()}-${safeName}`;
+  const path = `${folder}/${crypto.randomUUID()}-${safeName}`;
   const supabase = await createSessionClient();
   const bytes = new Uint8Array(await file.arrayBuffer());
   const uploaded = await supabase.storage.from("media").upload(path, bytes, {

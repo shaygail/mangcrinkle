@@ -20,9 +20,9 @@ export default function Hero({ content }: HeroProps) {
           alt=""
           fill
           priority
-          className="hero-still object-cover object-[center_62%]"
+          className="hero-still object-cover object-[72%_center]"
           sizes="100vw"
-          fallback="/images/figma/hero-crinkles.jpg"
+          fallback="/images/figma/homepage-hero.png"
         />
         <div
           className="absolute inset-0 bg-[linear-gradient(180deg,rgba(61,36,24,0.38)_0%,rgba(61,36,24,0.12)_46%,rgba(61,36,24,0.45)_100%)]"

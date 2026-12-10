@@ -13,9 +13,9 @@ export default function CTA({ content }: CTAProps) {
         src={content.ctaBackgroundImage}
         alt=""
         fill
-        className="object-cover object-center"
+        className="object-cover object-[72%_center]"
         sizes="100vw"
-        fallback="/images/figma/hero-crinkles.jpg"
+        fallback="/images/figma/homepage-hero.png"
       />
       <div
         className="absolute inset-0 bg-mang-brown/55"

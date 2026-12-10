@@ -84,7 +84,7 @@ export const fallbackHomepage: HomepageContent = {
   ],
   heroButtonText: "Order Crinkles Now",
   heroButtonLink: "/shop",
-  heroImage: "/images/figma/hero-crinkles.jpg",
+  heroImage: "/images/figma/homepage-hero.png",
   tagline:
     "From the first bite to the last crumb, every crinkle is baked soft-centred, fudgy, and made to crave.",
   storyTitle: "The Story Behind Mang Crinkle",
@@ -109,7 +109,7 @@ export const fallbackHomepage: HomepageContent = {
     "Perfect for gatherings, gifts, or a personal weekend indulgence. Every crinkle is freshly baked with loving care.",
   ctaButtonText: "Order Fresh Now",
   ctaMarqueeText: "MADE TO CRAVE",
-  ctaBackgroundImage: "/images/figma/hero-crinkles.jpg",
+  ctaBackgroundImage: "/images/figma/homepage-hero.png",
   bestSellersTitle: "Fan Favourites",
   merchTitle: "Fan Favourite Crinkles",
   merchLinkText: "Shop All",
