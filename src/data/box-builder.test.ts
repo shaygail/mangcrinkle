@@ -44,6 +44,12 @@ test("a crunch box only lists crunch flavours", () => {
   assert.equal(names("crunch", "Crunch Addict — 6 Pack").length, 4);
 });
 
+test("an admin quantity replaces the number in the name", () => {
+  const pack = item("party-classic-24", "The little Salu-Salo Classic — 24 pcs", "party-pack");
+  pack.packSize = 18;
+  assert.equal(getPackSize(pack), 18);
+});
+
 test("named boxes hold 3, 6, or 12 even when the saved size is 1", () => {
   const expected = [
     ["Just a Tikim — 3 Pack", 3],
@@ -52,6 +58,8 @@ test("named boxes hold 3, 6, or 12 even when the saved size is 1", () => {
     ["Crunch Addict — 6 Pack", 6],
     ["For the Whole Barangay — 12 Pack", 12],
     ["Crunch for the Barangay — 12 Pack", 12],
+    ["The little Salu-Salo Classic — 24 pcs", 24],
+    ["The little Salu-Salo Mini — 24 pcs", 24],
   ] as const;
   for (const [name, size] of expected) {
     const pack = item(name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name, "crinkle-pack");
@@ -118,6 +126,19 @@ test("OG favourites stay in the box when only one is flagged for the builder", (
   assert.deepEqual(
     classic?.flavours.map((flavour) => flavour.id),
     ["ube-mine", "pandan", "butternut", "chocolate"]
+  );
+});
+
+test("a chosen list replaces the usual box flavours", () => {
+  const live = liveMenu();
+  const groups = getBoxBuilderGroups(live, {
+    id: "pack-12",
+    name: "Craver's 12-Pack Party Box",
+    boxFlavourIds: ["chocolate", "ube-matcha", "lava-ube", "missing"],
+  });
+  assert.deepEqual(
+    groups.flatMap((group) => group.flavours.map((flavour) => flavour.id)),
+    ["chocolate", "ube-matcha"]
   );
 });
 

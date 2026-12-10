@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { deleteProductAction, saveProductAction, type EditorState } from "@/app/admin/content-actions";
 import ConfirmSubmit from "@/components/admin/ConfirmSubmit";
+import { namedPackCount } from "@/lib/images";
 import type { Product } from "@/types";
 
 const categories: { id: Product["category"]; label: string }[] = [
@@ -11,6 +12,7 @@ const categories: { id: Product["category"]; label: string }[] = [
   { id: "crinkle-premium", label: "Crunch With Benefits — Crinkle crunch" },
   { id: "crinkle-signature", label: "Crunch With Benefits — Signature crunch" },
   { id: "crinkle-pack", label: "Better by the Box — Crinkle pack" },
+  { id: "party-pack", label: "Party Pack — Party box" },
   { id: "lava", label: "Love at First Ooze — Lava crinkle" },
   { id: "limited", label: "Here for a Good Time — Limited" },
   { id: "iced-drink", label: "Sip Happens — Drink" },
@@ -22,12 +24,19 @@ const initial: EditorState = {};
 export default function ProductEditor({
   product,
   notice,
+  flavours = [],
+  selectedFlavourIds = [],
 }: {
   product?: Product;
   notice?: string;
+  flavours?: { id: string; name: string }[];
+  selectedFlavourIds?: string[];
 }) {
   const [state, action, pending] = useActionState(saveProductAction, initial);
+  const [category, setCategory] = useState<Product["category"]>(product?.category ?? "crinkle-standard");
   const isNew = !product;
+  const isPack = category === "crinkle-pack" || category === "party-pack";
+  const selected = new Set(selectedFlavourIds);
 
   return (
     <>
@@ -64,11 +73,29 @@ export default function ProductEditor({
           defaultValue={product ? String(product.price) : ""}
           required
         />
+        {isPack ? (
+          <Field
+            label="Quantity (pieces)"
+            name="quantity"
+            type="number"
+            min="1"
+            max="48"
+            step="1"
+            defaultValue={String(
+              product?.packSize && product.packSize > 1
+                ? product.packSize
+                : namedPackCount(product ?? { name: "", id: "" }) ?? ""
+            )}
+            required
+            hint="How many pieces customers choose for this box."
+          />
+        ) : null}
         <label className="block space-y-1.5">
           <span className="text-[11px] font-bold uppercase tracking-[0.16em]">Type</span>
           <select
             name="category"
-            defaultValue={product?.category ?? "crinkle-standard"}
+            value={category}
+            onChange={(event) => setCategory(event.target.value as Product["category"])}
             className="w-full border border-mang-brown/25 bg-white px-3 py-2.5 text-[15px]"
           >
             {categories.map((category) => (
@@ -157,6 +184,36 @@ export default function ProductEditor({
             Lava crinkles stay out of boxes. They are sold on their own.
           </p>
         </div>
+        {isPack ? (
+          <fieldset className="space-y-2">
+            <legend className="text-[11px] font-bold uppercase tracking-[0.16em]">
+              Flavours in this box
+            </legend>
+            <p className="text-[13px] text-mang-brown-mid">
+              Tick the crinkles customers can put in this pack. Save to the website for the box to change.
+            </p>
+            {product?.boxFlavourIds ? (
+              <input type="hidden" name="packFlavoursConfigured" value="on" />
+            ) : null}
+            <div className="max-h-64 space-y-1.5 overflow-y-auto border border-mang-brown/15 p-3">
+              {flavours.length === 0 ? (
+                <p className="text-[14px] text-mang-brown-mid">No crinkles to choose yet.</p>
+              ) : (
+                flavours.map((flavour) => (
+                  <label key={flavour.id} className="flex items-center gap-2 text-[14px]">
+                    <input
+                      type="checkbox"
+                      name="boxFlavour"
+                      value={flavour.id}
+                      defaultChecked={selected.has(flavour.id)}
+                    />
+                    {flavour.name}
+                  </label>
+                ))
+              )}
+            </div>
+          </fieldset>
+        ) : null}
       </div>
 
       {product?.variants && product.variants.length > 1 ? (
@@ -272,6 +329,7 @@ function Field({
   required,
   step,
   min,
+  max,
 }: {
   label: string;
   name: string;
@@ -281,6 +339,7 @@ function Field({
   required?: boolean;
   step?: string;
   min?: string;
+  max?: string;
 }) {
   return (
     <label className="block space-y-1.5">
@@ -291,6 +350,7 @@ function Field({
         required={required}
         step={step}
         min={min}
+        max={max}
         defaultValue={defaultValue}
         className="w-full border border-mang-brown/25 bg-white px-3 py-2.5 text-[15px] outline-none focus:border-mang-brown"
       />

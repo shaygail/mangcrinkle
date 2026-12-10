@@ -149,10 +149,44 @@ export const fallbackProducts: Product[] = [
     description: "Ultimate crinkle feast for the squad.",
     price: 50.0,
     image: packImg,
-    category: "crinkle-pack",
+    category: "party-pack",
     builderTitle: "Craver's 12-Pack Box",
     builderSubtitle:
       "Load up 12 delicious crinkles. Mix and match anyway you want!",
+  },
+  {
+    id: "party-classic-24",
+    name: "The little Salu-Salo Classic — 24 pcs",
+    description: "24 classic crinkles for a little salu-salo.",
+    price: 72,
+    image: packImg,
+    category: "party-pack",
+    packSize: 24,
+    builderTitle: "The little Salu-Salo Classic",
+    builderSubtitle: "Choose 24 classic crinkles.",
+  },
+  {
+    id: "party-crunch-24",
+    name: "The little Salu-Salo Crunch — 24 pcs",
+    description: "24 crunch crinkles for a little salu-salo.",
+    price: 84,
+    image: packImg,
+    category: "party-pack",
+    packSize: 24,
+    builderTitle: "The little Salu-Salo Crunch",
+    builderSubtitle: "Choose 24 crunch crinkles.",
+  },
+  {
+    id: "party-mini-24",
+    name: "The little Salu-Salo Mini — 24 pcs",
+    description: "24 mini pieces for a little salu-salo.",
+    price: 36,
+    image: packImg,
+    category: "party-pack",
+    packSize: 24,
+    badge: "Mini",
+    builderTitle: "The little Salu-Salo Mini",
+    builderSubtitle: "Choose 24 crinkles.",
   },
   // Lava crinkles
   {
@@ -379,7 +413,7 @@ export function getCrinkleFlavours(products: Product[]): Product[] {
 export type BoxBuilderLine = "classic" | "crunch";
 
 export type BoxBuilderGroup = {
-  id: BoxBuilderLine;
+  id: string;
   label: string;
   flavours: Product[];
 };
@@ -488,8 +522,11 @@ function pickBoxLine(
 
 export function getBoxBuilderGroups(
   products: Product[],
-  pack?: Pick<Product, "name" | "id" | "lineSlug" | "categorySlug">
+  pack?: Pick<Product, "name" | "id" | "lineSlug" | "categorySlug" | "boxFlavourIds">
 ): BoxBuilderGroup[] {
+  if (pack && Array.isArray(pack.boxFlavourIds)) {
+    return groupsForChosenFlavours(products, pack.boxFlavourIds);
+  }
   const lines = pack ? boxBuilderLines(pack) : (["classic", "crunch"] as const);
   const used = new Set<string>();
   return lines
@@ -501,9 +538,42 @@ export function getBoxBuilderGroups(
     .filter((group) => group.flavours.length > 0);
 }
 
+function groupsForChosenFlavours(products: Product[], ids: string[]): BoxBuilderGroup[] {
+  const byId = new Map(products.map((product) => [product.id, product]));
+  const chosen = ids
+    .map((id) => byId.get(id))
+    .filter((product): product is Product => Boolean(product) && canChooseForPack(product));
+  const classic = chosen.filter((product) => shopSectionIdFor(product) === "og-favourites");
+  const crunch = chosen.filter((product) => shopSectionIdFor(product) === "crunch-with-benefits");
+  const rest = chosen.filter(
+    (product) =>
+      shopSectionIdFor(product) !== "og-favourites" &&
+      shopSectionIdFor(product) !== "crunch-with-benefits"
+  );
+  return [
+    { id: "classic", label: BOX_BUILDER_LABELS.classic, flavours: classic },
+    { id: "crunch", label: BOX_BUILDER_LABELS.crunch, flavours: crunch },
+    { id: "more", label: "Also in this box", flavours: rest },
+  ].filter((group) => group.flavours.length > 0);
+}
+
+/** A single crinkle the admin can put in a box. Lava, drinks, and packs stay out. */
+export function canChooseForPack(product: Product): boolean {
+  if (product.available === false || isLavaProduct(product)) return false;
+  if (
+    product.category === "hot-drink" ||
+    product.category === "iced-drink" ||
+    product.category === "crinkle-pack" ||
+    product.category === "party-pack"
+  ) {
+    return false;
+  }
+  return (product.packSize ?? 1) <= 1;
+}
+
 export function getBoxBuilderFlavours(
   products: Product[],
-  pack?: Pick<Product, "name" | "id" | "lineSlug" | "categorySlug">
+  pack?: Pick<Product, "name" | "id" | "lineSlug" | "categorySlug" | "boxFlavourIds">
 ): Product[] {
   return getBoxBuilderGroups(products, pack).flatMap((group) => group.flavours);
 }
@@ -519,6 +589,15 @@ export function getFeaturedShopProducts(products: Product[]): Product[] {
   return products;
 }
 
+/** Party boxes that are not in the database yet still show up so the admin can edit them. */
+export function withPartyPacks(products: Product[]): Product[] {
+  const ids = new Set(products.map((product) => product.id));
+  const extras = fallbackProducts
+    .filter((product) => product.category === "party-pack" && !ids.has(product.id))
+    .map((product) => ({ ...product, status: "draft" as const }));
+  return [...products, ...extras];
+}
+
 export function getProductById(
   products: Product[],
   id: string
@@ -532,6 +611,7 @@ export type ShopFilter =
   | "crunch-with-benefits"
   | "love-at-first-ooze"
   | "better-by-the-box"
+  | "party-pack"
   | "here-for-a-good-time"
   | "sip-happens";
 
@@ -560,6 +640,7 @@ export const shopFilters: { id: ShopFilter; label: string }[] = [
   { id: "crunch-with-benefits", label: "Crunch With Benefits" },
   { id: "love-at-first-ooze", label: "Love at First Ooze" },
   { id: "better-by-the-box", label: "Better by the Box" },
+  { id: "party-pack", label: "Party Pack" },
   { id: "here-for-a-good-time", label: "Here for a Good Time" },
   { id: "sip-happens", label: "Sip Happens" },
 ];
@@ -595,6 +676,12 @@ export const shopSections: {
     filter: "better-by-the-box",
   },
   {
+    id: "party-pack",
+    title: "Party Pack",
+    subtitle: "The 12-pack party box. Mix the flavours and bring the whole box.",
+    filter: "party-pack",
+  },
+  {
     id: "here-for-a-good-time",
     title: "Here for a Good Time",
     subtitle: "Limited drops, like Mango Lava. Here now, gone when they're gone.",
@@ -621,6 +708,8 @@ export function shopSectionIdFor(product: Product): ShopSectionId {
   ) {
     return "sip-happens";
   }
+
+  if (isPartyPack(product)) return "party-pack";
 
   if (
     product.category === "limited" ||
@@ -658,6 +747,17 @@ export function shopSectionIdFor(product: Product): ShopSectionId {
   }
 
   return "og-favourites";
+}
+
+function isPartyPack(product: Product): boolean {
+  if (product.category === "party-pack") return true;
+  const name = product.name.toLowerCase();
+  if (!/\bparty\b/.test(name)) return false;
+  return (
+    product.category === "crinkle-pack" ||
+    (product.packSize ?? 0) > 1 ||
+    /\bpacks?\b/.test(name)
+  );
 }
 
 export function shopProductNote(product: Product): string | undefined {
@@ -702,7 +802,8 @@ export function getBestSellers(products: Product[]): Product[] {
   for (const id of BEST_SELLER_IDS) add(byId.get(id));
 
   const rest = products.filter(
-    (product) => product.category !== "crinkle-pack"
+    (product) =>
+      product.category !== "crinkle-pack" && product.category !== "party-pack"
   );
   for (const product of [...rest, ...products]) {
     if (picked.length >= 6) break;

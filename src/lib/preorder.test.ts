@@ -10,12 +10,13 @@ import {
 
 const december = new Date("2026-12-10T00:00:00+13:00");
 
-test("pre-order opens the next two months", () => {
+test("pre-order opens this month and next month", () => {
   assert.deepEqual(
     upcomingPreorderMonths(december, 2).map((month) => month.month),
-    ["2027-01", "2027-02"]
+    ["2026-12", "2027-01"]
   );
-  assert.equal(upcomingPreorderMonths(december, 2)[0]?.label, "January 2027");
+  assert.equal(upcomingPreorderMonths(december, 2)[0]?.label, "December 2026");
+  assert.equal(upcomingPreorderMonths(december, 2)[1]?.label, "January 2027");
 });
 
 test("saved notes stay on the matching month", () => {
@@ -25,7 +26,7 @@ test("saved notes stay on the matching month", () => {
       intro: "Pick a month.",
       monthsAhead: 2,
       months: [
-        { month: "2027-01", note: "Ube only", productIds: ["ube"] },
+        { month: "2026-12", note: "Ube only", productIds: ["ube"] },
         { month: "2026-11", note: "Too late", productIds: ["chocolate"] },
       ],
     },

@@ -3,6 +3,7 @@ import type { HomepageContent, HomepageTestimonial, OrderStep } from "@/data/hom
 import type { ShopPageContent } from "@/data/shop-page";
 import type { StoreOutlet } from "@/data/store-outlet";
 import type { StorefrontCopy } from "@/data/storefront-copy";
+import { withPartyPacks } from "@/data/products";
 import type { Product } from "@/types";
 import { centsToDollars } from "@/lib/supabase/menu";
 import { createPublicClient, createSessionClient } from "@/lib/supabase/clients";
@@ -12,6 +13,7 @@ const categories = [
   "crinkle-premium",
   "crinkle-signature",
   "crinkle-pack",
+  "party-pack",
   "lava",
   "limited",
   "hot-drink",
@@ -113,6 +115,7 @@ export function mapPublishedRow(row: PublishedRow): Product | null {
 }
 
 const PRODUCT_IMAGE_PREFIX = "product_image:";
+const PACK_FLAVOUR_PREFIX = "pack_flavours:";
 
 function imageUrlFromPayload(payload: unknown): string {
   if (!payload || typeof payload !== "object") return "";
@@ -159,21 +162,72 @@ export async function getDraftProductImages(): Promise<Record<string, string>> {
   return images;
 }
 
+function flavourIdsFromPayload(payload: unknown): string[] | undefined {
+  if (!payload || typeof payload !== "object") return undefined;
+  const ids = (payload as { ids?: unknown }).ids;
+  if (!Array.isArray(ids)) return undefined;
+  return ids.filter((id): id is string => typeof id === "string" && id.trim() !== "");
+}
+
+function applyPackFlavours(products: Product[], flavours: Record<string, string[]>): Product[] {
+  return products.map((product) => {
+    const ids = flavours[product.id];
+    return ids ? { ...product, boxFlavourIds: ids } : product;
+  });
+}
+
+async function packFlavourMap(
+  rows: { key: string; payload: unknown }[] | null
+): Promise<Record<string, string[]>> {
+  const flavours: Record<string, string[]> = {};
+  for (const row of rows ?? []) {
+    const ids = flavourIdsFromPayload(row.payload);
+    if (!ids) continue;
+    flavours[String(row.key).slice(PACK_FLAVOUR_PREFIX.length)] = ids;
+  }
+  return flavours;
+}
+
+export async function getPublishedPackFlavours(): Promise<Record<string, string[]>> {
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("published_website")
+    .select("key, published_payload")
+    .like("key", `${PACK_FLAVOUR_PREFIX}%`);
+  if (error) throw new Error(error.message);
+  return packFlavourMap(
+    (data ?? []).map((row) => ({ key: String(row.key), payload: row.published_payload }))
+  );
+}
+
+export async function getDraftPackFlavours(): Promise<Record<string, string[]>> {
+  const supabase = await createSessionClient();
+  const { data, error } = await supabase
+    .from("website_content")
+    .select("key, draft_payload")
+    .like("key", `${PACK_FLAVOUR_PREFIX}%`);
+  if (error) throw new Error(error.message);
+  return packFlavourMap(
+    (data ?? []).map((row) => ({ key: String(row.key), payload: row.draft_payload }))
+  );
+}
+
 export async function getPublishedProducts(): Promise<Product[]> {
   const supabase = createPublicClient();
-  const [{ data, error }, images] = await Promise.all([
+  const [{ data, error }, images, flavours] = await Promise.all([
     supabase
       .from("published_catalogue")
       .select("*")
       .order("display_order", { ascending: true })
       .order("variant_sort", { ascending: true }),
     getPublishedProductImages(),
+    getPublishedPackFlavours(),
   ]);
   if (error) throw new Error(error.message);
   const products = ((data ?? []) as PublishedRow[])
     .map(mapPublishedRow)
     .filter((product): product is Product => product !== null);
-  return applyProductImages(products, images);
+  return applyPackFlavours(applyProductImages(products, images), flavours);
 }
 
 function mapAdminVariant(product: AdminProductRow, variant: AdminVariant): Product {
@@ -225,14 +279,22 @@ export async function getAdminProducts(): Promise<Product[]> {
     .neq("status", "archived")
     .order("display_order", { ascending: true });
   if (error) throw new Error(error.message);
-  const images = await getDraftProductImages();
-  return applyProductImages(
-    ((data ?? []) as AdminProductRow[]).flatMap((product) =>
-      (product.product_variants ?? [])
-        .filter((variant) => variant.status !== "archived")
-        .map((variant) => mapAdminVariant(product, variant))
-    ),
-    images
+  const [images, flavours] = await Promise.all([
+    getDraftProductImages(),
+    getDraftPackFlavours(),
+  ]);
+  return withPartyPacks(
+    applyPackFlavours(
+      applyProductImages(
+        ((data ?? []) as AdminProductRow[]).flatMap((product) =>
+          (product.product_variants ?? [])
+            .filter((variant) => variant.status !== "archived")
+            .map((variant) => mapAdminVariant(product, variant))
+        ),
+        images
+      ),
+      flavours
+    )
   );
 }
 

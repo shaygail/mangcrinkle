@@ -1,6 +1,6 @@
 import { fallbackHomepage, fallbackOrderSteps } from "@/data/homepage";
 import { fallbackFaq, type FaqPageContent } from "@/data/faq";
-import { fallbackProducts } from "@/data/products";
+import { fallbackProducts, withPartyPacks } from "@/data/products";
 import { fallbackShopPage } from "@/data/shop-page";
 import { fallbackStorefrontCopy, storefrontCopy } from "@/data/storefront-copy";
 import { fallbackStoreOutlet, publicOutlet } from "@/data/store-outlet";
@@ -39,7 +39,7 @@ export async function getProducts() {
     isSupabaseConfigured() ? getPublishedProducts() : Promise.resolve(fallbackProducts),
     getShopPage(),
   ]);
-  return visibleProducts(products, shop);
+  return visibleProducts(withPartyPacks(products), shop);
 }
 
 export async function getFaq(): Promise<FaqPageContent> {

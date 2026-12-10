@@ -21,6 +21,7 @@ export const productCategories = [
   "crinkle-premium",
   "crinkle-signature",
   "crinkle-pack",
+  "party-pack",
   "lava",
   "limited",
   "hot-drink",

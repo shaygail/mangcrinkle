@@ -35,7 +35,7 @@ export interface PreorderView {
 
 export const fallbackPreorder: PreorderContent = {
   title: "Pre-order",
-  intro: "Order up to 2 months ahead. Each month has its own box.",
+  intro: "Order for this month and next month. Each month has its own box.",
   monthsAhead: DEFAULT_PREORDER_MONTHS,
   months: [],
 };
@@ -78,12 +78,12 @@ export function preorderMonthLabel(month: string) {
   }).format(new Date(Date.UTC(year, monthIndex - 1, 1)));
 }
 
-/** The next calendar months a customer can pre-order, starting after this month. */
+/** This month, then the months after it. Two months means this month and next month. */
 export function upcomingPreorderMonths(now = new Date(), monthsAhead = DEFAULT_PREORDER_MONTHS) {
   const count = clampPreorderMonths(monthsAhead);
   const { year, month } = aucklandYearMonth(now);
   return Array.from({ length: count }, (_, index) => {
-    const next = shiftMonth(year, month, index + 1);
+    const next = shiftMonth(year, month, index);
     const key = preorderMonthKey(next.year, next.month);
     return { month: key, label: preorderMonthLabel(key) };
   });

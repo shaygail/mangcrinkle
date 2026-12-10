@@ -19,7 +19,7 @@ export function isDrink(product: Product): boolean {
 }
 
 export function isPack(product: Product): boolean {
-  return product.category === "crinkle-pack";
+  return product.category === "crinkle-pack" || product.category === "party-pack";
 }
 
 /** A named box is built by the customer, even when the saved size is still 1. */
@@ -28,7 +28,8 @@ export function isConfigurablePack(product: Product): boolean {
 }
 
 export function getPackSize(product: Product): number {
-  return namedPackCount(product) ?? (product.packSize && product.packSize > 0 ? product.packSize : 0);
+  if (product.packSize && product.packSize > 1) return product.packSize;
+  return namedPackCount({ name: product.name, id: product.id }) ?? 0;
 }
 
 export function getCrinkleUpgradeFee(

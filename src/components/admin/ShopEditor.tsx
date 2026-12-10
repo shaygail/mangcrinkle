@@ -76,7 +76,7 @@ export default function ShopEditor({
 
       <Section title="Pre-order">
         <p className="text-[14px] text-mang-brown-mid">
-          One section for each coming month, starting next month. Two months ahead means the next two. A month appears on the shop once you tick at least one item. Older months drop off on their own. Publish the shop for it to go live.
+          This month and the months after it. Two months means this month and next month. A month appears on the shop once you tick at least one item. Older months drop off on their own. Publish the shop for it to go live.
         </p>
         <Text label="Heading" name="preorderTitle" defaultValue={preorder.title} />
         <Area label="Introduction" name="preorderIntro" defaultValue={preorder.intro} />

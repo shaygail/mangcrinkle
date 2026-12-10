@@ -21,6 +21,7 @@ const CATEGORIES = [
   "crinkle-premium",
   "crinkle-signature",
   "crinkle-pack",
+  "party-pack",
   "lava",
   "limited",
   "hot-drink",
@@ -195,6 +196,12 @@ export async function saveProductAction(
 
   const available = formData.get("available") === "on";
   const priceCents = dollarsToCents(price);
+  const isBox = category === "crinkle-pack" || category === "party-pack";
+  const quantity = Math.round(Number(formData.get("quantity")));
+  if (isBox && (!Number.isFinite(quantity) || quantity < 1 || quantity > 48)) {
+    return { error: "Enter a quantity between 1 and 48." };
+  }
+  const packQuantity = isBox ? quantity : 1;
   const variants: {
     sku: string;
     label: string;
@@ -212,7 +219,7 @@ export async function saveProductAction(
       sku: requestedId,
       label: "Individual",
       displayName: name,
-      packSize: 1,
+      packSize: packQuantity,
       priceCents,
       available,
       storefrontCategory: category,
@@ -223,7 +230,8 @@ export async function saveProductAction(
     for (const skuValue of siblingPrices) {
       const sku = String(skuValue);
       const label = String(formData.get(`variantLabel:${sku}`) ?? "Individual");
-      const packSize = Number(formData.get(`variantPack:${sku}`) ?? 1);
+      const savedPackSize = Number(formData.get(`variantPack:${sku}`) ?? 1);
+      const packSize = sku === requestedId && isBox ? packQuantity : savedPackSize;
       const siblingPrice = Number(formData.get(`variantPrice:${sku}`));
       const siblingName = sku === requestedId ? name : String(formData.get(`variantName:${sku}`) ?? name);
       if (!Number.isFinite(siblingPrice) || siblingPrice < 0) {
@@ -325,6 +333,34 @@ export async function saveProductAction(
             ? "The item is on the website, but the photo didn’t publish. Try uploading it again."
             : "The item saved, but the photo didn’t. Try uploading it again.",
       };
+    }
+  }
+
+  if (category === "crinkle-pack" || category === "party-pack") {
+    const flavourIds = formData
+      .getAll("boxFlavour")
+      .map(String)
+      .map((id) => id.trim())
+      .filter(Boolean);
+    const configured = formData.get("packFlavoursConfigured") === "on";
+    if (flavourIds.length > 0 || configured) {
+      const flavourKey = `pack_flavours:${requestedId}`;
+      const existingFlavours = await getDraftWebsite(flavourKey);
+      const flavourError = await supabase.rpc("save_website_content", {
+        doc_key: flavourKey,
+        payload: { ids: flavourIds },
+        expected_revision: existingFlavours?.revision ?? 0,
+        do_publish: intent === "publish",
+      });
+      if (flavourError.error) {
+        if (intent === "publish") refreshSite(requestedId);
+        return {
+          error:
+            intent === "publish"
+              ? "The item is on the website, but the box flavours didn’t publish. Save it again."
+              : "The item saved, but the box flavours didn’t. Save it again.",
+        };
+      }
     }
   }
 

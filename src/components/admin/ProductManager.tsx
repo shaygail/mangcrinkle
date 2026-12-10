@@ -16,6 +16,7 @@ const categoryLabels: Record<Product["category"], string> = {
   "crinkle-premium": "Crunch With Benefits",
   "crinkle-signature": "Crunch With Benefits",
   "crinkle-pack": "Better by the Box",
+  "party-pack": "Party Pack",
   lava: "Love at First Ooze",
   limited: "Here for a Good Time",
   "hot-drink": "Sip Happens",

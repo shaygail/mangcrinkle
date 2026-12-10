@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import ProductEditor from "@/components/admin/ProductEditor";
-import { getAdminProduct } from "@/lib/supabase/catalog";
+import { canChooseForPack, getBoxBuilderFlavours } from "@/data/products";
+import { getAdminProducts } from "@/lib/supabase/catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +17,26 @@ export default async function EditProductPage({
     saved?: string;
     published?: string;
   };
-  const product = await getAdminProduct(id);
+  const catalogue = await getAdminProducts();
+  const product = catalogue.find((item) => item.id === id);
   if (!product) notFound();
+  const flavours = catalogue
+    .filter((item) => item.id !== product.id && canChooseForPack(item))
+    .map((item) => ({ id: item.id, name: item.name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const selectedFlavourIds =
+    product.boxFlavourIds ?? getBoxBuilderFlavours(catalogue, product).map((item) => item.id);
   const notice = query.published
     ? "Saved to the website. The live shop now shows this version."
     : query.saved
       ? "Draft saved. The live shop stays the same until you save it to the website."
       : undefined;
-  return <ProductEditor product={product} notice={notice} />;
+  return (
+    <ProductEditor
+      product={product}
+      notice={notice}
+      flavours={flavours}
+      selectedFlavourIds={selectedFlavourIds}
+    />
+  );
 }

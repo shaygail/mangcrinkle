@@ -23,7 +23,7 @@ function haystack(product: Product) {
 
 function statedPackCount(text: string): number | null {
   const lowered = text.toLowerCase();
-  const before = lowered.match(/(\d+)\s*-?\s*pack\b/);
+  const before = lowered.match(/(\d+)\s*-?\s*(?:pack|pcs)\b/);
   const after = lowered.match(/\bpack\s*-?\s*(\d+)/);
   const raw = before?.[1] ?? after?.[1];
   if (!raw) return null;
@@ -47,10 +47,11 @@ function packCount(product: Product) {
 
 /** "For the Whole Barangay — 12 Pack" → title + a size that can sit on its own line. */
 export function splitPackName(name: string): { title: string; size: string | null } {
-  const match = name.match(/^(.*?)\s+[—–-]\s+(\d+)\s*-?\s*pack\s*$/i);
+  const match = name.match(/^(.*?)\s+[—–-]\s+(\d+)\s*-?\s*(pack|pcs)\s*$/i);
   if (!match) return { title: name, size: null };
   const title = match[1].trim();
-  return { title: title || name, size: `${match[2]} Pack` };
+  const unit = match[3].toLowerCase() === "pcs" ? "pcs" : "Pack";
+  return { title: title || name, size: `${match[2]} ${unit}` };
 }
 
 /**
@@ -67,6 +68,7 @@ export function flavourImage(product: Product): string {
   const pack =
     !drink &&
     (product.category === "crinkle-pack" ||
+      product.category === "party-pack" ||
       ((product.packSize ?? 0) > 1 && !lava) ||
       (/\bpack\b/.test(text) && !lava));
 

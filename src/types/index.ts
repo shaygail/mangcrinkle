@@ -9,6 +9,7 @@ export interface Product {
     | "crinkle-premium"
     | "crinkle-signature"
     | "crinkle-pack"
+    | "party-pack"
     | "lava"
     | "limited"
     | "hot-drink"
@@ -21,6 +22,8 @@ export interface Product {
   shopSortOrder?: number;
   /** Available as a flavour in the Box Builder */
   showInBoxBuilder?: boolean;
+  /** Flavours this pack offers. Missing means the usual box list. */
+  boxFlavourIds?: string[];
   boxBuilderSortOrder?: number;
   /** Pack builder page title override */
   builderTitle?: string;

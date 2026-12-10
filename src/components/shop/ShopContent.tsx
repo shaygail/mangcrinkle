@@ -114,7 +114,7 @@ export default function ShopContent({
                 </p>
               </div>
 
-              {section.id === "better-by-the-box" ? (
+              {section.id === "better-by-the-box" || section.id === "party-pack" ? (
                 <PackSection
                   packs={sectionProducts}
                   onAdded={(name) => setAddedItem(name)}
