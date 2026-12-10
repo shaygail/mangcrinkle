@@ -542,7 +542,10 @@ function groupsForChosenFlavours(products: Product[], ids: string[]): BoxBuilder
   const byId = new Map(products.map((product) => [product.id, product]));
   const chosen = ids
     .map((id) => byId.get(id))
-    .filter((product): product is Product => Boolean(product) && canChooseForPack(product));
+    .filter((product): product is Product => {
+      if (!product) return false;
+      return canChooseForPack(product);
+    });
   const classic = chosen.filter((product) => shopSectionIdFor(product) === "og-favourites");
   const crunch = chosen.filter((product) => shopSectionIdFor(product) === "crunch-with-benefits");
   const rest = chosen.filter(
