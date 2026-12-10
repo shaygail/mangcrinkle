@@ -1,6 +1,6 @@
 import type { CheckoutSuccessMeta } from "@/components/CheckoutForm";
 import { DEFAULT_PICKUP_WINDOWS } from "@/data/store-outlet";
-import { firstOpenDay, openWindows } from "@/lib/pickup";
+import { firstOpenDay, lastBookableOffset, openWindows } from "@/lib/pickup";
 
 /** @deprecated Prefer Store Outlet CMS pickupWindows; kept as offline default */
 export const PICKUP_TIMES = DEFAULT_PICKUP_WINDOWS;
@@ -44,7 +44,9 @@ export function normalizePickupSession(
   windows: string[] = [...DEFAULT_PICKUP_WINDOWS],
   now = new Date()
 ): PickupSession {
-  let dayOffset = Number.isFinite(session.dayOffset) ? session.dayOffset : 0;
+  const lastDay = lastBookableOffset(now);
+  let dayOffset = Number.isFinite(session.dayOffset) ? Math.round(session.dayOffset) : 0;
+  if (dayOffset < 0 || dayOffset > lastDay) dayOffset = firstOpenDay(windows, now);
   let open = openWindows(windows, dayOffset, now);
   if (open.length === 0) {
     dayOffset = firstOpenDay(windows, now);

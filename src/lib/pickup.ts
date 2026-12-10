@@ -17,6 +17,7 @@ export function openWindows(
   dayOffset: number,
   now = new Date()
 ): string[] {
+  if (dayOffset < 0) return [];
   if (dayOffset !== 0) return [...windows];
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   return windows.filter((label) => {
@@ -25,13 +26,48 @@ export function openWindows(
   });
 }
 
+export function startOfLocalDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+export function addLocalDays(date: Date, days: number): Date {
+  const next = startOfLocalDay(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+/** Whole local days from today to this date. Today is 0. */
+export function calendarDayOffset(date: Date, now = new Date()): number {
+  const start = startOfLocalDay(now).getTime();
+  const target = startOfLocalDay(date).getTime();
+  return Math.round((target - start) / 86_400_000);
+}
+
+/** Last day a customer can book: the final day of next month. */
+export function lastBookableOffset(now = new Date()): number {
+  const start = startOfLocalDay(now);
+  const end = new Date(start.getFullYear(), start.getMonth() + 2, 0);
+  return calendarDayOffset(end, start);
+}
+
 export function firstOpenDay(
   windows: string[],
   now = new Date(),
-  maxDay = 2
+  maxDay = lastBookableOffset(now)
 ): number {
   for (let day = 0; day <= maxDay; day += 1) {
     if (openWindows(windows, day, now).length > 0) return day;
   }
   return 1;
+}
+
+export function hasOpenPickupDay(
+  windows: string[],
+  now = new Date()
+): boolean {
+  const last = lastBookableOffset(now);
+  for (let day = 0; day <= last; day += 1) {
+    if (openWindows(windows, day, now).length > 0) return true;
+  }
+  return false;
 }

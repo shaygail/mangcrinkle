@@ -9,12 +9,12 @@ import { getBestSellers } from "@/data/products";
 import { resolveProductImage } from "@/lib/images";
 import {
   buildPickupSummary,
-  formatPickupDate,
   defaultPickupSession,
   loadPickupSession,
   savePickupSession,
 } from "@/lib/order-session";
-import { firstOpenDay, openWindows } from "@/lib/pickup";
+import { firstOpenDay, hasOpenPickupDay, openWindows } from "@/lib/pickup";
+import PickupCalendar from "@/components/cart/PickupCalendar";
 import { bookableWindows } from "@/lib/shop-visibility";
 import { isPreorderOnly, preorderMonthLabel, preorderScheduleLabel } from "@/lib/preorder";
 import { confirmPickupLabel } from "@/data/storefront-copy";
@@ -103,10 +103,8 @@ export default function CartPageClient({
       ? expandedPackLine
       : null;
 
-  const dayChoices = [0, 1, 2].filter(
-    (day) => openWindows(pickupWindows, day).length > 0
-  );
   const timesForDay = openWindows(pickupWindows, pickupDay);
+  const scheduleOpen = hasOpenPickupDay(pickupWindows);
   const preorderOnly = isPreorderOnly(items);
   const preorderSummary = preorderScheduleLabel(items.map((item) => item.preorderMonth));
 
@@ -382,32 +380,26 @@ export default function CartPageClient({
                 <p className="text-sm text-mang-brown">
                   {outlet.ordersPausedNote || "Orders are paused right now. Check back soon."}
                 </p>
-              ) : preorderOnly ? null : dayChoices.length === 0 ? (
+              ) : preorderOnly ? null : !scheduleOpen ? (
                 <p className="text-sm text-mang-brown">
                   No pickup times are open right now.
                 </p>
               ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5">
-                <select
-                  value={pickupDay}
-                  onChange={(e) => {
-                    const day = Number(e.target.value);
+              <div className="space-y-2.5">
+                <PickupCalendar
+                  dayOffset={pickupDay}
+                  isDayOpen={(day) => openWindows(pickupWindows, day).length > 0}
+                  onChange={(day) => {
                     const open = openWindows(pickupWindows, day);
                     setPickupDay(day);
                     if (!open.includes(pickupTime)) setPickupTime(open[0] ?? "");
                   }}
-                  className="min-h-11 rounded-lg border-[1.5px] border-mang-brown bg-white px-3 text-sm font-bold text-mang-brown"
-                >
-                  {dayChoices.map((d) => (
-                    <option key={d} value={d}>
-                      {formatPickupDate(d)}
-                    </option>
-                  ))}
-                </select>
+                />
                 <select
+                  aria-label="Pickup time"
                   value={pickupTime}
                   onChange={(e) => setPickupTime(e.target.value)}
-                  className="min-h-11 rounded-lg border-[1.5px] border-mang-brown bg-white px-3 text-sm font-bold text-mang-brown"
+                  className="min-h-11 w-full rounded-lg border-[1.5px] border-mang-brown bg-white px-3 text-sm font-bold text-mang-brown"
                 >
                   {timesForDay.map((t) => (
                     <option key={t} value={t}>
