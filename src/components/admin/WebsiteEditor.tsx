@@ -3,7 +3,7 @@
 import { useActionState, type ReactNode } from "react";
 import { deleteWebsiteItemAction, saveWebsiteAction, type EditorState } from "@/app/admin/content-actions";
 import ConfirmSubmit from "@/components/admin/ConfirmSubmit";
-import type { HomepageContent, HomepageTestimonial, OrderStep } from "@/data/homepage";
+import type { HomepageContent, OrderStep } from "@/data/homepage";
 import { DEFAULT_PICKUP_WINDOWS, type StoreOutlet } from "@/data/store-outlet";
 import type { StorefrontCopy } from "@/data/storefront-copy";
 
@@ -13,7 +13,6 @@ export default function WebsiteEditor({
   homepage,
   outlet,
   copy,
-  testimonials,
   orderSteps,
   revision = 0,
   notice,
@@ -21,7 +20,6 @@ export default function WebsiteEditor({
   homepage: HomepageContent;
   outlet: StoreOutlet;
   copy: StorefrontCopy;
-  testimonials: HomepageTestimonial[];
   orderSteps: OrderStep[];
   revision?: number;
   notice?: string;
@@ -130,20 +128,19 @@ export default function WebsiteEditor({
         ))}
       </Section>
 
-      <Section title="Customer quotes">
-        {testimonials.map((item, index) => (
-          <div key={item.id} className="space-y-3 border border-mang-tan p-3">
-            <Area label="Quote" name={`quote:${index}`} defaultValue={item.quote} />
-            <Text label="Name" name={`author:${index}`} defaultValue={item.author} />
-            <ConfirmSubmit
-              form={`delete-quote-${index}`}
-              message="Delete this quote?"
-              className="text-[12px] font-bold uppercase tracking-[0.14em] text-mang-brown"
-            >
-              Delete quote
-            </ConfirmSubmit>
-          </div>
-        ))}
+      <Section title="Google reviews">
+        <p className="text-[14px] text-mang-brown-mid">
+          Paste the Google link for your reviews. What Crinkle Fans Say uses this link, and does not show written quotes. Leave it blank to hide the section. Publish the homepage for it to go live.
+        </p>
+        <Text
+          label="Google review link"
+          name="googleReviewUrl"
+          defaultValue={
+            !homepage.googleReviewUrl || homepage.googleReviewUrl.trim() === "#"
+              ? ""
+              : homepage.googleReviewUrl
+          }
+        />
       </Section>
 
       <Section title="Cart & confirmation">
@@ -208,12 +205,6 @@ export default function WebsiteEditor({
     {orderSteps.map((step, index) => (
       <form id={`delete-step-${index}`} key={`delete-step-${step.id}`} action={deleteWebsiteItemAction}>
         <input type="hidden" name="kind" value="step" />
-        <input type="hidden" name="index" value={index} />
-      </form>
-    ))}
-    {testimonials.map((item, index) => (
-      <form id={`delete-quote-${index}`} key={`delete-quote-${item.id}`} action={deleteWebsiteItemAction}>
-        <input type="hidden" name="kind" value="testimonial" />
         <input type="hidden" name="index" value={index} />
       </form>
     ))}

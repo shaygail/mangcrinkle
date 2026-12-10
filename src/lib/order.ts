@@ -9,6 +9,7 @@ import {
   getPackSize,
   normalizeCartItem,
 } from "@/lib/cart";
+import { preorderLineName } from "@/lib/preorder";
 import {
   CartItem,
   MilkType,
@@ -103,6 +104,14 @@ export function validateOrderRequest(body: unknown):
       payload.packSelections = item.packSelections.map((id) => String(id));
     }
 
+    if (item.preorderMonth !== undefined && item.preorderMonth !== null && item.preorderMonth !== "") {
+      const month = String(item.preorderMonth);
+      if (!/^\d{4}-\d{2}$/.test(month)) {
+        return { ok: false, error: "Invalid pre-order month." };
+      }
+      payload.preorderMonth = month;
+    }
+
     items.push(payload);
   }
 
@@ -156,7 +165,7 @@ export function buildOrderSummary(
 
     const unitPrice = getItemUnitPrice(products, cartItem);
     const line: OrderLine = {
-      name: product.name,
+      name: preorderLineName(product.name, payload.preorderMonth),
       quantity: payload.quantity,
       unitPrice,
       lineTotal: unitPrice * payload.quantity,

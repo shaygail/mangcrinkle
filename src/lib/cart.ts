@@ -75,15 +75,16 @@ export function calculatePackUnitPrice(
 
 export function getCartLineId(
   product: Product,
-  options?: { milk?: MilkType; packSelections?: string[] }
+  options?: { milk?: MilkType; packSelections?: string[]; preorderMonth?: string }
 ): string {
+  const month = options?.preorderMonth ? `::preorder:${options.preorderMonth}` : "";
   if (isDrink(product)) {
-    return `${product.id}::${options?.milk ?? "whole"}`;
+    return `${product.id}::${options?.milk ?? "whole"}${month}`;
   }
   if (isPack(product) && options?.packSelections?.length) {
-    return `${product.id}::${options.packSelections.join(",")}`;
+    return `${product.id}::${options.packSelections.join(",")}${month}`;
   }
-  return product.id;
+  return `${product.id}${month}`;
 }
 
 export function getItemUnitPrice(
@@ -141,10 +142,15 @@ export function normalizeCartItem(
   return {
     lineId:
       raw.lineId ??
-      getCartLineId(raw.product, { milk, packSelections }),
+      getCartLineId(raw.product, {
+        milk,
+        packSelections,
+        preorderMonth: raw.preorderMonth,
+      }),
     product: raw.product,
     quantity: raw.quantity ?? 1,
     milk,
     packSelections,
+    preorderMonth: raw.preorderMonth,
   };
 }

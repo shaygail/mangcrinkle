@@ -1,4 +1,5 @@
 import { shopSections as structuralShopSections } from "@/data/products";
+import { fallbackPreorder, type PreorderContent } from "@/lib/preorder";
 
 export interface ShopSectionCopy {
   sectionKey: string;
@@ -20,6 +21,8 @@ export interface ShopPageContent {
   hiddenSectionIds?: string[];
   /** Product ids kept off the public shop. */
   hiddenProductIds?: string[];
+  /** Monthly pre-order copy. The open months are the next few after today. */
+  preorder?: PreorderContent;
 }
 
 /**
@@ -40,6 +43,7 @@ export const fallbackShopPage: ShopPageContent = {
   howToOrderBody: "Fresh crinkles, your way — ready in minutes.",
   howToOrderLinkText: "See pickup steps →",
   howToOrderLinkHref: "/pickup",
+  preorder: fallbackPreorder,
 };
 
 /** Merge CMS section copy onto structural shop sections (categories / filters stay in code). */

@@ -1,9 +1,9 @@
 import WebsiteEditor from "@/components/admin/WebsiteEditor";
-import { fallbackHomepage, fallbackOrderSteps, fallbackTestimonials } from "@/data/homepage";
+import { fallbackHomepage, fallbackOrderSteps } from "@/data/homepage";
 import { storefrontCopy, type StorefrontCopy } from "@/data/storefront-copy";
 import { fallbackStoreOutlet } from "@/data/store-outlet";
 import { getDraftWebsite } from "@/lib/supabase/catalog";
-import type { HomepageContent, HomepageTestimonial, OrderStep } from "@/data/homepage";
+import type { HomepageContent, OrderStep } from "@/data/homepage";
 import type { StoreOutlet } from "@/data/store-outlet";
 
 export const dynamic = "force-dynamic";
@@ -19,11 +19,10 @@ export default async function AdminWebsitePage({
     deleted?: string;
     error?: string;
   };
-  const [homepageRow, outletRow, copyRow, quotesRow, stepsRow] = await Promise.all([
+  const [homepageRow, outletRow, copyRow, stepsRow] = await Promise.all([
     getDraftWebsite("homepage"),
     getDraftWebsite("store_outlet"),
     getDraftWebsite("storefront_copy"),
-    getDraftWebsite("testimonials"),
     getDraftWebsite("order_steps"),
   ]);
 
@@ -44,9 +43,6 @@ export default async function AdminWebsitePage({
       homepage={(homepageRow?.draft_payload as HomepageContent | undefined) ?? fallbackHomepage}
       outlet={(outletRow?.draft_payload as StoreOutlet | undefined) ?? fallbackStoreOutlet}
       copy={storefrontCopy(copyRow?.draft_payload as Partial<StorefrontCopy> | undefined)}
-      testimonials={
-        (quotesRow?.draft_payload as HomepageTestimonial[] | undefined) ?? fallbackTestimonials
-      }
       orderSteps={(stepsRow?.draft_payload as OrderStep[] | undefined) ?? fallbackOrderSteps}
     />
   );

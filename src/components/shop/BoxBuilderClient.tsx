@@ -70,9 +70,15 @@ function packCopy(pack: {
 
 interface BoxBuilderClientProps {
   packId: string;
+  preorderMonth?: string;
+  preorderLabel?: string;
 }
 
-export default function BoxBuilderClient({ packId }: BoxBuilderClientProps) {
+export default function BoxBuilderClient({
+  packId,
+  preorderMonth,
+  preorderLabel,
+}: BoxBuilderClientProps) {
   const { products } = useProducts();
   const { addItem, openCart } = useCart();
   const pack = getProductById(products, packId);
@@ -129,6 +135,7 @@ export default function BoxBuilderClient({ packId }: BoxBuilderClientProps) {
     addItem(pack, 1, {
       packSelections: selections,
       openCart: false,
+      preorderMonth,
     });
     setAddedOpen(true);
     setCounts({});
@@ -144,6 +151,11 @@ export default function BoxBuilderClient({ packId }: BoxBuilderClientProps) {
           <p className="text-[13px] italic text-mang-brown-mid">
             {copy.subtitle}
           </p>
+          {preorderLabel ? (
+            <p className="text-[12px] font-bold uppercase tracking-wide text-mang-brown">
+              Pre-order · {preorderLabel}
+            </p>
+          ) : null}
         </header>
 
         <section className="border-b border-mang-tan pb-4 space-y-3">

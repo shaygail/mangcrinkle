@@ -64,6 +64,8 @@ export interface CartItem {
   quantity: number;
   milk?: MilkType;
   packSelections?: string[];
+  /** YYYY-MM when this line was added from a monthly pre-order. */
+  preorderMonth?: string;
 }
 
 export interface OrderCustomer {
@@ -78,6 +80,8 @@ export interface OrderItemPayload {
   quantity: number;
   milk?: MilkType;
   packSelections?: string[];
+  /** YYYY-MM when the customer pre-ordered this item for a later month. */
+  preorderMonth?: string;
 }
 
 export interface OrderRequest {

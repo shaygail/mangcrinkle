@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { FaqItem } from "@/data/faq";
 import { dollarsToCents } from "@/lib/supabase/menu";
 import { blankHomepage, getDraftWebsite } from "@/lib/supabase/catalog";
+import { clampPreorderMonths } from "@/lib/preorder";
 import { DEFAULT_HIDDEN_SECTION_IDS } from "@/lib/shop-visibility";
 import { createSessionClient } from "@/lib/supabase/clients";
 import { getCmsSession } from "@/lib/supabase/session";
@@ -475,6 +476,7 @@ export async function saveWebsiteAction(
       { label: "Facebook", href: String(formData.get("facebookUrl") ?? "").trim() },
       { label: "TikTok", href: String(formData.get("tiktokUrl") ?? "").trim() },
     ],
+    googleReviewUrl: String(formData.get("googleReviewUrl") ?? "").trim(),
     heroButtonLink: "/shop",
     heroImage: String(formData.get("heroImage") ?? "").trim() || String((current?.draft_payload as { heroImage?: string } | null)?.heroImage ?? ""),
   };
@@ -525,15 +527,6 @@ export async function saveWebsiteAction(
     ordersPaused: formData.get("ordersPaused") === "on",
     ordersPausedNote: String(formData.get("ordersPausedNote") ?? "").trim(),
   });
-  const testimonials = [];
-  for (let index = 0; index < 12; index += 1) {
-    if (!formData.has(`quote:${index}`)) break;
-    testimonials.push({
-      id: String(index + 1),
-      quote: String(formData.get(`quote:${index}`) ?? "").trim(),
-      author: String(formData.get(`author:${index}`) ?? "").trim(),
-    });
-  }
   const orderSteps = [];
   for (let index = 0; index < 12; index += 1) {
     if (!formData.has(`stepTitle:${index}`)) break;
@@ -545,7 +538,6 @@ export async function saveWebsiteAction(
       description: String(formData.get(`stepDescription:${index}`) ?? "").trim(),
     });
   }
-  await saveDoc("testimonials", testimonials);
   await saveDoc("order_steps", orderSteps);
   const copy = await getDraftWebsite("storefront_copy");
   await saveDoc("storefront_copy", {
@@ -601,6 +593,23 @@ export async function saveShopAction(
       hiddenSectionIds: sectionKeys.filter(
         (sectionKey) => formData.get(`sectionVisible:${sectionKey}`) !== "on"
       ),
+      preorder: {
+        title: String(formData.get("preorderTitle") ?? "").trim(),
+        intro: String(formData.get("preorderIntro") ?? "").trim(),
+        monthsAhead: clampPreorderMonths(Number(formData.get("preorderMonthsAhead") ?? 2)),
+        months: formData.getAll("preorderMonth").map((month) => {
+          const key = String(month);
+          return {
+            month: key,
+            note: String(formData.get(`preorderNote:${key}`) ?? "").trim(),
+            productIds: formData
+              .getAll(`preorderProduct:${key}`)
+              .map(String)
+              .map((id) => id.trim())
+              .filter(Boolean),
+          };
+        }),
+      },
     },
     expected_revision: Number(formData.get("revision") ?? current?.revision ?? 0),
     do_publish: intent === "publish",

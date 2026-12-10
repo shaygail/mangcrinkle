@@ -16,6 +16,7 @@ import {
 } from "@/lib/order-session";
 import { firstOpenDay, openWindows } from "@/lib/pickup";
 import { bookableWindows } from "@/lib/shop-visibility";
+import { isPreorderOnly, preorderMonthLabel, preorderScheduleLabel } from "@/lib/preorder";
 import { confirmPickupLabel } from "@/data/storefront-copy";
 import PickupPlace from "@/components/PickupPlace";
 import {
@@ -106,13 +107,15 @@ export default function CartPageClient({
     (day) => openWindows(pickupWindows, day).length > 0
   );
   const timesForDay = openWindows(pickupWindows, pickupDay);
+  const preorderOnly = isPreorderOnly(items);
+  const preorderSummary = preorderScheduleLabel(items.map((item) => item.preorderMonth));
 
   const goCheckout = () => {
-    if (!timesForDay.includes(pickupTime)) return;
+    if (!preorderOnly && !timesForDay.includes(pickupTime)) return;
     savePickupSession({
       dayOffset: pickupDay,
       time: pickupTime,
-      summary: buildPickupSummary(pickupDay, pickupTime),
+      summary: preorderOnly ? preorderSummary : buildPickupSummary(pickupDay, pickupTime),
       promo,
     });
     router.push("/checkout");
@@ -212,6 +215,11 @@ export default function CartPageClient({
                             <h2 className="menu-product-title text-xl sm:text-2xl uppercase tracking-wide leading-tight">
                               {item.product.name}
                             </h2>
+                            {item.preorderMonth ? (
+                              <p className="mt-1 text-[12px] font-bold uppercase tracking-wide text-mang-brown-mid">
+                                Pre-order · {preorderMonthLabel(item.preorderMonth)}
+                              </p>
+                            ) : null}
                           </div>
                           <p className="font-extrabold text-mang-brown shrink-0">
                             ${lineTotal.toFixed(2)}
@@ -363,14 +371,20 @@ export default function CartPageClient({
           <aside className="w-full lg:w-[400px] shrink-0 space-y-6 lg:sticky lg:top-28">
             <div className="bg-mang-cream border border-mang-brown/10 p-5 space-y-4 ">
               <p className="menu-title-3d text-2xl flex items-center gap-2">
-                <span aria-hidden>📍</span> Select Pickup Schedule
+                <span aria-hidden>📍</span>{" "}
+                {preorderOnly ? "Pre-order" : "Select Pickup Schedule"}
               </p>
+              {preorderOnly ? (
+                <p className="text-sm text-mang-brown">{preorderSummary}</p>
+              ) : null}
               <PickupPlace outlet={outlet} />
-              {dayChoices.length === 0 ? (
+              {outlet.ordersPaused ? (
                 <p className="text-sm text-mang-brown">
-                  {outlet.ordersPaused
-                    ? outlet.ordersPausedNote || "Orders are paused right now. Check back soon."
-                    : "No pickup times are open right now."}
+                  {outlet.ordersPausedNote || "Orders are paused right now. Check back soon."}
+                </p>
+              ) : preorderOnly ? null : dayChoices.length === 0 ? (
+                <p className="text-sm text-mang-brown">
+                  No pickup times are open right now.
                 </p>
               ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5">
@@ -430,7 +444,10 @@ export default function CartPageClient({
                 pop
                 fullWidth
                 onClick={goCheckout}
-                disabled={!timesForDay.includes(pickupTime)}
+                disabled={
+                  outlet.ordersPaused ||
+                  (!preorderOnly && !timesForDay.includes(pickupTime))
+                }
               >
                 {confirmPickupLabel(copy.cartCheckoutCta)}
               </Button>

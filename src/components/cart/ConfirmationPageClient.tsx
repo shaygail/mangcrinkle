@@ -125,7 +125,9 @@ export default function ConfirmationPageClient({
               </span>
               <div>
                 <p className="text-[11px] font-extrabold uppercase text-mang-brown-mid">
-                  Selected Schedule Window
+                  {order.pickup.startsWith("Pre-order")
+                    ? "Pre-order"
+                    : "Selected Schedule Window"}
                 </p>
                 <p className="font-bold text-mang-brown text-sm">
                   {order.pickup}

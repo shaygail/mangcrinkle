@@ -3,17 +3,22 @@
 import { useActionState, type ReactNode } from "react";
 import { saveShopAction, type EditorState } from "@/app/admin/content-actions";
 import type { ShopPageContent, ShopSectionCopy } from "@/data/shop-page";
+import type { PreorderView } from "@/lib/preorder";
 
 const initial: EditorState = {};
 
 export default function ShopEditor({
   shopPage,
+  preorder,
+  catalogue,
   revision = 0,
   notice,
 }: {
   shopPage: Omit<ShopPageContent, "sections"> & {
     sections: (ShopSectionCopy & { visible: boolean })[];
   };
+  preorder: PreorderView;
+  catalogue: { id: string; name: string }[];
   revision?: number;
   notice?: string;
 }) {
@@ -67,6 +72,57 @@ export default function ShopEditor({
               />
             </div>
           ))}
+      </Section>
+
+      <Section title="Pre-order">
+        <p className="text-[14px] text-mang-brown-mid">
+          One section for each coming month, starting next month. Two months ahead means the next two. A month appears on the shop once you tick at least one item. Older months drop off on their own. Publish the shop for it to go live.
+        </p>
+        <Text label="Heading" name="preorderTitle" defaultValue={preorder.title} />
+        <Area label="Introduction" name="preorderIntro" defaultValue={preorder.intro} />
+        <Text
+          label="Months ahead"
+          name="preorderMonthsAhead"
+          defaultValue={String(preorder.monthsAhead)}
+        />
+        {preorder.months.map((month) => {
+          const selected = new Set(month.productIds);
+          return (
+            <div key={month.month} className="space-y-3 border border-mang-tan p-3">
+              <input type="hidden" name="preorderMonth" value={month.month} />
+              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-mang-brown-mid">
+                {month.label}
+              </p>
+              <Area
+                label="Note for this month"
+                name={`preorderNote:${month.month}`}
+                defaultValue={month.note}
+              />
+              <fieldset className="space-y-2">
+                <legend className="text-[11px] font-bold uppercase tracking-[0.16em]">
+                  Items
+                </legend>
+                <div className="max-h-56 space-y-1.5 overflow-y-auto border border-mang-brown/15 p-3">
+                  {catalogue.length === 0 ? (
+                    <p className="text-[14px] text-mang-brown-mid">No items to choose yet.</p>
+                  ) : (
+                    catalogue.map((item) => (
+                      <label key={`${month.month}-${item.id}`} className="flex items-center gap-2 text-[14px]">
+                        <input
+                          type="checkbox"
+                          name={`preorderProduct:${month.month}`}
+                          value={item.id}
+                          defaultChecked={selected.has(item.id)}
+                        />
+                        {item.name}
+                      </label>
+                    ))
+                  )}
+                </div>
+              </fieldset>
+            </div>
+          );
+        })}
       </Section>
 
       {state.error ? (

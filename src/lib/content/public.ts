@@ -1,8 +1,4 @@
-import {
-  fallbackHomepage,
-  fallbackOrderSteps,
-  fallbackTestimonials,
-} from "@/data/homepage";
+import { fallbackHomepage, fallbackOrderSteps } from "@/data/homepage";
 import { fallbackFaq, type FaqPageContent } from "@/data/faq";
 import { fallbackProducts } from "@/data/products";
 import { fallbackShopPage } from "@/data/shop-page";
@@ -105,9 +101,10 @@ export async function getStoreOutlet() {
 }
 
 export async function getTestimonials() {
-  if (!isSupabaseConfigured()) return fallbackTestimonials;
+  if (!isSupabaseConfigured()) return [];
   const published = await getPublishedTestimonials();
-  return published && published.length > 0 ? published : fallbackTestimonials;
+  if (!published || published.length === 0) return [];
+  return published.filter((item) => item.quote?.trim() && item.author?.trim());
 }
 
 export async function getOrderSteps() {

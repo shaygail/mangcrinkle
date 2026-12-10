@@ -2,6 +2,7 @@ import { getShopPage } from "@/lib/content/public";
 import ShopContent from "@/components/shop/ShopContent";
 import { mergeShopSections } from "@/data/shop-page";
 import { resolveShopFilter, shopFilters } from "@/data/products";
+import { preorderView } from "@/lib/preorder";
 
 type ShopPageProps = {
   searchParams?: Promise<{ category?: string }> | { category?: string };
@@ -24,6 +25,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
       sections={sections}
       filters={filters}
       activeFilter={activeFilter}
+      preorder={preorderView(shopPage.preorder)}
     />
   );
 }

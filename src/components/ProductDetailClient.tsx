@@ -8,17 +8,20 @@ import { useCart } from "@/context/CartContext";
 import { EVENT_DRINK_NOTE, getProductById, shopProductNote } from "@/data/products";
 import { resolveProductImage } from "@/lib/images";
 import { isConfigurablePack, isDrink, isPack } from "@/lib/cart";
+import { preorderMonthLabel } from "@/lib/preorder";
 import ProductImage from "@/components/ProductImage";
 import Button from "@/components/Button";
 
 interface ProductDetailClientProps {
   productId: string;
+  preorderMonth?: string;
 }
 
 type PackChoice = "single" | "pack-6" | "pack-12";
 
 export default function ProductDetailClient({
   productId,
+  preorderMonth,
 }: ProductDetailClientProps) {
   const router = useRouter();
   const { products } = useProducts();
@@ -54,24 +57,26 @@ export default function ProductDetailClient({
     if (product.available === false) return;
     if (!selected) return;
 
+    const monthQuery = preorderMonth ? `?preorder=${encodeURIComponent(preorderMonth)}` : "";
+
     if (packProduct) {
-      router.push(`/shop/build/${product.id}`);
+      router.push(`/shop/build/${product.id}${monthQuery}`);
       return;
     }
 
     if (fixedPack) {
-      addItem(product, quantity, { openCart: true });
+      addItem(product, quantity, { openCart: true, preorderMonth });
       return;
     }
 
     if (drink) return;
 
     if (selectingPack && isPack(selected)) {
-      router.push(`/shop/build/${selected.id}`);
+      router.push(`/shop/build/${selected.id}${monthQuery}`);
       return;
     }
 
-    addItem(product, quantity, { openCart: true });
+    addItem(product, quantity, { openCart: true, preorderMonth });
   };
 
   const imageSrc = resolveProductImage(product);
@@ -188,6 +193,11 @@ export default function ProductDetailClient({
               <h1 className="menu-title-3d text-[36px] lg:text-[44px] leading-none uppercase">
                 {displayName}
               </h1>
+              {preorderMonth ? (
+                <p className="text-[12px] font-bold uppercase tracking-wide text-mang-brown">
+                  Pre-order · {preorderMonthLabel(preorderMonth)}
+                </p>
+              ) : null}
 
               {/* Mobile price row — Figma */}
               <div className="flex lg:hidden items-center gap-2">

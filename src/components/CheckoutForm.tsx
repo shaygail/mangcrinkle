@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { getItemUnitPrice, isDrink, isPack } from "@/lib/cart";
+import { preorderLineName } from "@/lib/preorder";
 import { useProducts } from "@/context/ProductsContext";
 import { OrderItemPayload } from "@/types";
 import Button from "@/components/Button";
@@ -20,6 +21,7 @@ interface CheckoutFormProps {
   onBack: () => void;
   onSuccess: (orderId: string, meta: CheckoutSuccessMeta) => void;
   pickupSummary: string;
+  scheduleKind?: "pickup" | "preorder";
   submitLabel?: string;
   outletName?: string;
   outlet?: StoreOutlet;
@@ -31,6 +33,7 @@ export default function CheckoutForm({
   onBack,
   onSuccess,
   pickupSummary,
+  scheduleKind = "pickup",
   submitLabel = "Place Order",
   outletName = "Auckland",
   outlet,
@@ -54,11 +57,14 @@ export default function CheckoutForm({
     setError(null);
     setSubmitting(true);
 
-    const scheduleNote = `Pickup: ${pickupSummary} · ${paymentLabel}`;
+    const scheduleNote =
+      scheduleKind === "preorder"
+        ? `${pickupSummary} · ${paymentLabel}`
+        : `Pickup: ${pickupSummary} · ${paymentLabel}`;
     const combinedNotes = [scheduleNote, notes.trim()].filter(Boolean).join("\n");
 
     const lines = items.map((item) => ({
-      name: item.product.name,
+      name: preorderLineName(item.product.name, item.preorderMonth),
       qty: item.quantity,
       total: getItemUnitPrice(products, item) * item.quantity,
     }));
@@ -79,6 +85,7 @@ export default function CheckoutForm({
           ...(isPack(item.product) && item.packSelections
             ? { packSelections: item.packSelections }
             : {}),
+          ...(item.preorderMonth ? { preorderMonth: item.preorderMonth } : {}),
         })
       ),
     };
@@ -206,14 +213,18 @@ export default function CheckoutForm({
       </section>
 
       <section className="space-y-3">
-        <h3 className="menu-title-3d text-xl">2. Pickup Schedule</h3>
+        <h3 className="menu-title-3d text-xl">
+          {scheduleKind === "preorder" ? "2. Pre-order" : "2. Pickup Schedule"}
+        </h3>
         <div className="space-y-3">
           {outlet ? (
             <PickupPlace outlet={outlet} />
           ) : (
             <p className="font-bold text-sm text-mang-brown">{outletName}</p>
           )}
-          <p className="text-sm text-mang-brown">Window: {pickupSummary}</p>
+          <p className="text-sm text-mang-brown">
+            {scheduleKind === "preorder" ? pickupSummary : `Window: ${pickupSummary}`}
+          </p>
         </div>
       </section>
 
@@ -291,7 +302,7 @@ export default function CheckoutForm({
               className="flex justify-between gap-3"
             >
               <span>
-                {item.product.name} (Qty: {item.quantity})
+                {preorderLineName(item.product.name, item.preorderMonth)} (Qty: {item.quantity})
               </span>
               <span className="font-bold shrink-0">
                 $

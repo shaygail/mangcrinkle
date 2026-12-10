@@ -1,7 +1,10 @@
 import ShopEditor from "@/components/admin/ShopEditor";
-import { shopSections } from "@/data/products";
+import { fallbackProducts, shopSections } from "@/data/products";
 import { fallbackShopPage, type ShopPageContent } from "@/data/shop-page";
-import { getDraftWebsite } from "@/lib/supabase/catalog";
+import { isDrink } from "@/lib/cart";
+import { preorderView } from "@/lib/preorder";
+import { getAdminProducts, getDraftWebsite } from "@/lib/supabase/catalog";
+import { isSupabaseConfigured } from "@/lib/supabase/clients";
 import { hiddenSectionIds } from "@/lib/shop-visibility";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +18,12 @@ export default async function AdminShopPage({
     saved?: string;
     published?: string;
   };
-  const shopRow = await getDraftWebsite("shop_page");
+  const [shopRow, catalogue] = await Promise.all([
+    getDraftWebsite("shop_page"),
+    isSupabaseConfigured()
+      ? getAdminProducts().catch(() => fallbackProducts)
+      : Promise.resolve(fallbackProducts),
+  ]);
   const shopPage = (shopRow?.draft_payload as ShopPageContent | undefined) ?? fallbackShopPage;
   const savedSections = new Map(
     (shopPage.sections ?? []).map((section) => [section.sectionKey, section])
@@ -40,6 +48,11 @@ export default async function AdminShopPage({
     <ShopEditor
       notice={notice}
       revision={shopRow?.revision ?? 0}
+      preorder={preorderView(shopPage.preorder)}
+      catalogue={catalogue
+        .filter((product) => !isDrink(product))
+        .map((product) => ({ id: product.id, name: product.name }))
+        .sort((a, b) => a.name.localeCompare(b.name))}
       shopPage={{
         ...shopPage,
         sections,

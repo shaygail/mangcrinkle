@@ -12,6 +12,7 @@ import {
 } from "@/lib/order-session";
 import { confirmPickupLabel, type StorefrontCopy } from "@/data/storefront-copy";
 import type { StoreOutlet } from "@/data/store-outlet";
+import { isPreorderOnly, preorderScheduleLabel } from "@/lib/preorder";
 import { bookableWindows } from "@/lib/shop-visibility";
 
 export default function CheckoutPageClient({
@@ -26,9 +27,10 @@ export default function CheckoutPageClient({
   const orderPlaced = useRef(false);
   const [pickupSummary, setPickupSummary] = useState("");
   const windows = useMemo(() => bookableWindows(outlet), [outlet]);
+  const preorderOnly = isPreorderOnly(items);
   const closed = outlet.ordersPaused
     ? outlet.ordersPausedNote || "Orders are paused right now. Check back soon."
-    : windows.length === 0
+    : !preorderOnly && windows.length === 0
       ? "No pickup times are open right now."
       : "";
 
@@ -38,10 +40,14 @@ export default function CheckoutPageClient({
       router.replace("/cart");
       return;
     }
+    if (preorderOnly) {
+      setPickupSummary(preorderScheduleLabel(items.map((item) => item.preorderMonth)));
+      return;
+    }
     if (closed) return;
     const session = loadPickupSession(windows);
     setPickupSummary(session.summary);
-  }, [closed, hydrated, items.length, router, windows]);
+  }, [closed, hydrated, items, preorderOnly, router, windows]);
 
   const handleSuccess = (orderId: string, meta: CheckoutSuccessMeta) => {
     orderPlaced.current = true;
@@ -80,6 +86,7 @@ export default function CheckoutPageClient({
         <CheckoutForm
           onBack={() => router.push("/cart")}
           pickupSummary={pickupSummary}
+          scheduleKind={preorderOnly ? "preorder" : "pickup"}
           onSuccess={handleSuccess}
           submitLabel={copy.checkoutSubmitCta}
           outletName={outlet.name}

@@ -15,6 +15,8 @@ import AddedToCartDialog from "@/components/AddedToCartDialog";
 import { useCart } from "@/context/CartContext";
 import { useProducts } from "@/context/ProductsContext";
 import { sanitizeHref } from "@/lib/urls";
+import { productsForPreorderMonth, type PreorderView } from "@/lib/preorder";
+import type { Product } from "@/types";
 
 type ShopSection = (typeof shopSections)[number];
 
@@ -23,6 +25,7 @@ interface ShopContentProps {
   sections: ShopSection[];
   filters?: { id: ShopFilter; label: string }[];
   activeFilter?: ShopFilter;
+  preorder?: PreorderView;
 }
 
 export default function ShopContent({
@@ -30,6 +33,7 @@ export default function ShopContent({
   sections,
   filters = shopFilters,
   activeFilter = "all",
+  preorder,
 }: ShopContentProps) {
   const { products } = useProducts();
   const { openCart } = useCart();
@@ -57,6 +61,17 @@ export default function ShopContent({
 
       <section className="sticky top-[4.5rem] z-30 border-y border-mang-brown/10 bg-mang-cream-light px-6 sm:px-12 lg:px-20">
         <div className="mx-auto flex max-w-6xl flex-wrap gap-2 py-3">
+          {preorder &&
+          preorder.months.some(
+            (month) => productsForPreorderMonth(products, month).length > 0
+          ) ? (
+            <a
+              href="/shop#preorder"
+              className="inline-flex min-h-11 items-center border border-mang-brown/15 px-3.5 text-xs font-medium uppercase tracking-[0.12em] text-mang-brown-mid hover:text-mang-brown"
+            >
+              Pre-order
+            </a>
+          ) : null}
           {filters.map((filter) => (
             <Link
               key={filter.id}
@@ -77,6 +92,13 @@ export default function ShopContent({
       </section>
 
       <div className="mx-auto max-w-6xl space-y-16 px-6 py-12 sm:px-12 sm:py-16 lg:px-20 lg:space-y-24">
+        {activeFilter === "all" && preorder ? (
+          <PreorderSections
+            preorder={preorder}
+            products={products}
+            onAdded={(name) => setAddedItem(name)}
+          />
+        ) : null}
         {visibleSections.map((section) => {
           const sectionProducts = getProductsForSection(products, section.id);
           if (sectionProducts.length === 0) return null;
@@ -156,5 +178,55 @@ export default function ShopContent({
         }}
       />
     </div>
+  );
+}
+
+function PreorderSections({
+  preorder,
+  products,
+  onAdded,
+}: {
+  preorder: PreorderView;
+  products: Product[];
+  onAdded: (name: string) => void;
+}) {
+  const months = preorder.months
+    .map((month) => ({
+      month,
+      products: productsForPreorderMonth(products, month),
+    }))
+    .filter((entry) => entry.products.length > 0);
+  if (months.length === 0) return null;
+
+  return (
+    <section id="preorder">
+      <div className="mb-8">
+        <h2 className="menu-title-3d text-4xl sm:text-5xl">{preorder.title}</h2>
+        <p className="mt-3 max-w-xl text-[15px] leading-7 text-mang-brown-mid">
+          {preorder.intro}
+        </p>
+      </div>
+      <div className="space-y-14">
+        {months.map(({ month, products: monthProducts }) => (
+          <div key={month.month} id={`preorder-${month.month}`}>
+            <h3 className="menu-title-3d text-3xl sm:text-4xl">{month.label}</h3>
+            <p className="mt-3 max-w-xl text-[15px] leading-7 text-mang-brown-mid">
+              {month.note || `Pre-order for ${month.label}.`}
+            </p>
+            <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-14">
+              {monthProducts.map((product) => (
+                <ProductCard
+                  key={`${month.month}-${product.id}`}
+                  product={product}
+                  preorderMonth={month.month}
+                  preorderLabel={month.label}
+                  onAdded={onAdded}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

@@ -313,6 +313,7 @@ export function blankHomepage(): HomepageContent {
     howToOrderSubtitle: "",
     howToOrderButtonText: "",
     testimonialsTitle: "",
+    googleReviewUrl: "",
     ctaTitle: "",
     ctaBody: "",
     ctaButtonText: "",
@@ -344,6 +345,12 @@ export function blankShopPage(): ShopPageContent {
     howToOrderLinkHref: "/pickup",
     hiddenSectionIds: [],
     hiddenProductIds: [],
+    preorder: {
+      title: "",
+      intro: "",
+      monthsAhead: 2,
+      months: [],
+    },
   };
 }
 

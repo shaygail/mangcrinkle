@@ -17,6 +17,9 @@ interface ProductCardProps {
   compact?: boolean;
   /** Full-width shop mobile card (Figma 32:167) */
   shopMobile?: boolean;
+  /** YYYY-MM when this card is inside a monthly pre-order. */
+  preorderMonth?: string;
+  preorderLabel?: string;
 }
 
 export default function ProductCard({
@@ -24,6 +27,8 @@ export default function ProductCard({
   onAdded,
   compact = false,
   shopMobile = false,
+  preorderMonth,
+  preorderLabel,
 }: ProductCardProps) {
   const cart = useCartOptional();
   const [added, setAdded] = useState(false);
@@ -35,13 +40,14 @@ export default function ProductCard({
   const buildable = isPack(product);
   const packName = buildable ? splitPackName(product.name) : null;
   const packDrawing = resolvedImage.includes("/images/flavours/pack-");
+  const preorderQuery = preorderMonth ? `?preorder=${encodeURIComponent(preorderMonth)}` : "";
   const productHref = buildable
-    ? `/shop/build/${product.id}`
-    : `/shop/${product.id}`;
+    ? `/shop/build/${product.id}${preorderQuery}`
+    : `/shop/${product.id}${preorderQuery}`;
 
   const addSingle = () => {
     if (!cart) return;
-    cart.addItem(product, 1, { openCart: false });
+    cart.addItem(product, 1, { openCart: false, preorderMonth });
     setAdded(true);
     onAdded?.(product.name);
   };
@@ -113,6 +119,11 @@ export default function ProductCard({
             <p className="text-xs text-mang-brown-mid leading-4 line-clamp-2">
               {product.description}
             </p>
+            {preorderLabel ? (
+              <p className="text-[11px] font-extrabold uppercase tracking-wide text-mang-brown">
+                Pre-order · {preorderLabel}
+              </p>
+            ) : null}
             {note ? (
               <p className="text-[11px] font-extrabold uppercase tracking-wide text-mang-brown">
                 {note}
@@ -167,6 +178,11 @@ export default function ProductCard({
                 {product.description}
               </p>
             )}
+            {preorderLabel ? (
+              <p className="text-[11px] font-extrabold uppercase tracking-wide text-mang-brown">
+                Pre-order · {preorderLabel}
+              </p>
+            ) : null}
             {note ? (
               <p className="text-[11px] font-extrabold uppercase tracking-wide text-mang-brown">
                 {note}

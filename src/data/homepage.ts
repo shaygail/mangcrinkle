@@ -28,6 +28,8 @@ export interface HomepageContent {
   howToOrderSubtitle: string;
   howToOrderButtonText: string;
   testimonialsTitle: string;
+  /** Public Google reviews link. Blank hides the homepage review section. */
+  googleReviewUrl: string;
   ctaTitle: string;
   ctaBody: string;
   ctaButtonText: string;
@@ -101,6 +103,7 @@ export const fallbackHomepage: HomepageContent = {
     "Order online in a few taps — browse, build your box, checkout, then pick up.",
   howToOrderButtonText: "Start Ordering",
   testimonialsTitle: "What Crinkle Fans Say",
+  googleReviewUrl: "",
   ctaTitle: "Bake Someone Happy",
   ctaBody:
     "Perfect for gatherings, gifts, or a personal weekend indulgence. Every crinkle is freshly baked with loving care.",
@@ -132,26 +135,7 @@ export const fallbackHomepage: HomepageContent = {
   footerCopyright: "© 2026 Mang Crinkle. All rights reserved.",
 };
 
-export const fallbackTestimonials: HomepageTestimonial[] = [
-  {
-    id: "1",
-    quote:
-      "The signature ube crinkles are absolutely legendary - pillowy soft on the outside with an incredibly rich, fudge-like centre. Best dessert in the city!",
-    author: "Amara L.",
-  },
-  {
-    id: "2",
-    quote:
-      "Best crinkles I've had outside the Philippines. The lava chocolate is dangerously good.",
-    author: "James T.",
-  },
-  {
-    id: "3",
-    quote:
-      "Ordered a 6-pack for a party and they were gone in minutes. Already planning my next order.",
-    author: "Priya S.",
-  },
-];
+export const fallbackTestimonials: HomepageTestimonial[] = [];
 
 export const fallbackOrderSteps: OrderStep[] = [
   {

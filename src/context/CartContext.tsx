@@ -26,6 +26,8 @@ export interface AddItemOptions {
   milk?: MilkType;
   /** Defaults to true. Set false when a confirmation dialog will offer "View cart". */
   openCart?: boolean;
+  /** YYYY-MM for a monthly pre-order. */
+  preorderMonth?: string;
 }
 
 interface CartContextType {
@@ -104,7 +106,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const lineId = getCartLineId(product, { milk, packSelections });
+      const preorderMonth = options?.preorderMonth;
+      const lineId = getCartLineId(product, { milk, packSelections, preorderMonth });
 
       setItems((prev) => {
         const existing = prev.find((item) => item.lineId === lineId);
@@ -117,7 +120,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }
         return [
           ...prev,
-          { lineId, product, quantity, milk, packSelections },
+          { lineId, product, quantity, milk, packSelections, preorderMonth },
         ];
       });
 
@@ -149,7 +152,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const item = prev.find((i) => i.lineId === lineId);
       if (!item || !isDrink(item.product)) return prev;
 
-      const newLineId = getCartLineId(item.product, { milk });
+      const newLineId = getCartLineId(item.product, { milk, preorderMonth: item.preorderMonth });
       if (newLineId === lineId) return prev;
 
       const without = prev.filter((i) => i.lineId !== lineId);
@@ -182,7 +185,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
           return prev;
         }
 
-        const newLineId = getCartLineId(item.product, { packSelections });
+        const newLineId = getCartLineId(item.product, {
+          packSelections,
+          preorderMonth: item.preorderMonth,
+        });
         if (newLineId === lineId) {
           return prev.map((i) =>
             i.lineId === lineId ? { ...i, packSelections } : i
