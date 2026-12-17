@@ -162,33 +162,47 @@ export async function getDraftProductImages(): Promise<Record<string, string>> {
   return images;
 }
 
-function flavourIdsFromPayload(payload: unknown): string[] | undefined {
+type PackFlavourChoice = { limited: boolean; ids: string[] };
+
+function packFlavourChoice(payload: unknown): PackFlavourChoice | undefined {
   if (!payload || typeof payload !== "object") return undefined;
-  const ids = (payload as { ids?: unknown }).ids;
-  if (!Array.isArray(ids)) return undefined;
-  return ids.filter((id): id is string => typeof id === "string" && id.trim() !== "");
+  const record = payload as { ids?: unknown; limited?: unknown };
+  const ids = Array.isArray(record.ids)
+    ? record.ids.filter((id): id is string => typeof id === "string" && id.trim() !== "")
+    : [];
+  if (typeof record.limited === "boolean") return { limited: record.limited, ids };
+  if (Array.isArray(record.ids)) return { limited: true, ids };
+  return undefined;
 }
 
-function applyPackFlavours(products: Product[], flavours: Record<string, string[]>): Product[] {
+function applyPackFlavours(
+  products: Product[],
+  flavours: Record<string, PackFlavourChoice>
+): Product[] {
   return products.map((product) => {
-    const ids = flavours[product.id];
-    return ids ? { ...product, boxFlavourIds: ids } : product;
+    const choice = flavours[product.id];
+    if (!choice) return product;
+    return {
+      ...product,
+      boxFlavourIds: choice.ids,
+      boxFlavoursLimited: choice.limited,
+    };
   });
 }
 
 async function packFlavourMap(
   rows: { key: string; payload: unknown }[] | null
-): Promise<Record<string, string[]>> {
-  const flavours: Record<string, string[]> = {};
+): Promise<Record<string, PackFlavourChoice>> {
+  const flavours: Record<string, PackFlavourChoice> = {};
   for (const row of rows ?? []) {
-    const ids = flavourIdsFromPayload(row.payload);
-    if (!ids) continue;
-    flavours[String(row.key).slice(PACK_FLAVOUR_PREFIX.length)] = ids;
+    const choice = packFlavourChoice(row.payload);
+    if (!choice) continue;
+    flavours[String(row.key).slice(PACK_FLAVOUR_PREFIX.length)] = choice;
   }
   return flavours;
 }
 
-export async function getPublishedPackFlavours(): Promise<Record<string, string[]>> {
+export async function getPublishedPackFlavours(): Promise<Record<string, PackFlavourChoice>> {
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("published_website")
@@ -200,7 +214,7 @@ export async function getPublishedPackFlavours(): Promise<Record<string, string[
   );
 }
 
-export async function getDraftPackFlavours(): Promise<Record<string, string[]>> {
+export async function getDraftPackFlavours(): Promise<Record<string, PackFlavourChoice>> {
   const supabase = await createSessionClient();
   const { data, error } = await supabase
     .from("website_content")

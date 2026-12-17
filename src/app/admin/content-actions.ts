@@ -201,6 +201,17 @@ export async function saveProductAction(
   if (isBox && (!Number.isFinite(quantity) || quantity < 1 || quantity > 48)) {
     return { error: "Enter a quantity between 1 and 48." };
   }
+  const limitBoxFlavours = isBox && formData.get("limitBoxFlavours") === "on";
+  const boxFlavourIds = isBox
+    ? formData
+        .getAll("boxFlavour")
+        .map(String)
+        .map((id) => id.trim())
+        .filter(Boolean)
+    : [];
+  if (limitBoxFlavours && boxFlavourIds.length === 0) {
+    return { error: "Tick at least one flavour, or turn the limit off." };
+  }
   const packQuantity = isBox ? quantity : 1;
   const variants: {
     sku: string;
@@ -336,19 +347,12 @@ export async function saveProductAction(
     }
   }
 
-  if (category === "crinkle-pack" || category === "party-pack") {
-    const flavourIds = formData
-      .getAll("boxFlavour")
-      .map(String)
-      .map((id) => id.trim())
-      .filter(Boolean);
-    const configured = formData.get("packFlavoursConfigured") === "on";
-    if (flavourIds.length > 0 || configured) {
+  if (isBox) {
       const flavourKey = `pack_flavours:${requestedId}`;
       const existingFlavours = await getDraftWebsite(flavourKey);
       const flavourError = await supabase.rpc("save_website_content", {
         doc_key: flavourKey,
-        payload: { ids: flavourIds },
+        payload: { limited: limitBoxFlavours, ids: limitBoxFlavours ? boxFlavourIds : [] },
         expected_revision: existingFlavours?.revision ?? 0,
         do_publish: intent === "publish",
       });
@@ -361,7 +365,6 @@ export async function saveProductAction(
               : "The item saved, but the box flavours didn’t. Save it again.",
         };
       }
-    }
   }
 
   if (intent === "publish") {

@@ -26,17 +26,29 @@ export default function ProductEditor({
   notice,
   flavours = [],
   selectedFlavourIds = [],
+  limitFlavours = false,
 }: {
   product?: Product;
   notice?: string;
-  flavours?: { id: string; name: string }[];
+  flavours?: { id: string; name: string; group: string }[];
   selectedFlavourIds?: string[];
+  limitFlavours?: boolean;
 }) {
   const [state, action, pending] = useActionState(saveProductAction, initial);
   const [category, setCategory] = useState<Product["category"]>(product?.category ?? "crinkle-standard");
+  const [limitChoices, setLimitChoices] = useState(limitFlavours);
   const isNew = !product;
   const isPack = category === "crinkle-pack" || category === "party-pack";
   const selected = new Set(selectedFlavourIds);
+  const flavourGroups = flavours.reduce<{ group: string; items: { id: string; name: string }[] }[]>(
+    (groups, flavour) => {
+      const current = groups.find((group) => group.group === flavour.group);
+      if (current) current.items.push(flavour);
+      else groups.push({ group: flavour.group, items: [flavour] });
+      return groups;
+    },
+    []
+  );
 
   return (
     <>
@@ -185,30 +197,48 @@ export default function ProductEditor({
           </p>
         </div>
         {isPack ? (
-          <fieldset className="space-y-2">
+          <fieldset className="space-y-3">
             <legend className="text-[11px] font-bold uppercase tracking-[0.16em]">
               Flavours in this box
             </legend>
+            <label className="flex items-center gap-2 text-[14px]">
+              <input
+                type="checkbox"
+                name="limitBoxFlavours"
+                checked={limitChoices}
+                onChange={(event) => setLimitChoices(event.target.checked)}
+              />
+              Limit the flavours customers can choose
+            </label>
             <p className="text-[13px] text-mang-brown-mid">
-              Tick the crinkles customers can put in this pack. Save to the website for the box to change.
+              A 3-pack starts with only The OG Favourites. Untick this to open the usual list for this box. Tick it, then untick any flavour you want to close. Save to the website for the box to change.
             </p>
-            {product?.boxFlavourIds ? (
-              <input type="hidden" name="packFlavoursConfigured" value="on" />
-            ) : null}
-            <div className="max-h-64 space-y-1.5 overflow-y-auto border border-mang-brown/15 p-3">
-              {flavours.length === 0 ? (
+            <div
+              className={`max-h-72 space-y-3 overflow-y-auto border border-mang-brown/15 p-3 ${
+                limitChoices ? "" : "opacity-50"
+              }`}
+            >
+              {flavourGroups.length === 0 ? (
                 <p className="text-[14px] text-mang-brown-mid">No crinkles to choose yet.</p>
               ) : (
-                flavours.map((flavour) => (
-                  <label key={flavour.id} className="flex items-center gap-2 text-[14px]">
-                    <input
-                      type="checkbox"
-                      name="boxFlavour"
-                      value={flavour.id}
-                      defaultChecked={selected.has(flavour.id)}
-                    />
-                    {flavour.name}
-                  </label>
+                flavourGroups.map((group) => (
+                  <div key={group.group} className="space-y-1.5">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-mang-brown-mid">
+                      {group.group}
+                    </p>
+                    {group.items.map((flavour) => (
+                      <label key={flavour.id} className="flex items-center gap-2 text-[14px]">
+                        <input
+                          type="checkbox"
+                          name="boxFlavour"
+                          value={flavour.id}
+                          defaultChecked={selected.has(flavour.id)}
+                          disabled={!limitChoices}
+                        />
+                        {flavour.name}
+                      </label>
+                    ))}
+                  </div>
                 ))
               )}
             </div>

@@ -1,5 +1,5 @@
 import { Product } from "@/types";
-import { PLACEHOLDERS } from "@/lib/images";
+import { namedPackCount, PLACEHOLDERS } from "@/lib/images";
 
 const cookieImg = PLACEHOLDERS.cookie;
 const drinkImg = PLACEHOLDERS.drinkHot;
@@ -520,13 +520,19 @@ function pickBoxLine(
   return found;
 }
 
-export function getBoxBuilderGroups(
-  products: Product[],
-  pack?: Pick<Product, "name" | "id" | "lineSlug" | "categorySlug" | "boxFlavourIds">
-): BoxBuilderGroup[] {
-  if (pack && Array.isArray(pack.boxFlavourIds)) {
-    return groupsForChosenFlavours(products, pack.boxFlavourIds);
-  }
+type BoxPack = Pick<
+  Product,
+  "name" | "id" | "lineSlug" | "categorySlug" | "boxFlavourIds" | "boxFlavoursLimited" | "packSize"
+>;
+
+/** An assorted 3-pack. Crunch 3-packs stay on the crunch list. */
+export function assortedThreePack(pack: BoxPack): boolean {
+  if (namedPackCount(pack) !== 3) return false;
+  const lines = boxBuilderLines(pack);
+  return lines.includes("classic") && lines.includes("crunch");
+}
+
+function automaticBoxGroups(products: Product[], pack?: BoxPack): BoxBuilderGroup[] {
   const lines = pack ? boxBuilderLines(pack) : (["classic", "crunch"] as const);
   const used = new Set<string>();
   return lines
@@ -536,6 +542,19 @@ export function getBoxBuilderGroups(
       flavours: pickBoxLine(products, BOX_BUILDER_MATCHERS[id], used),
     }))
     .filter((group) => group.flavours.length > 0);
+}
+
+export function getBoxBuilderGroups(products: Product[], pack?: BoxPack): BoxBuilderGroup[] {
+  if (pack?.boxFlavoursLimited === false) {
+    return automaticBoxGroups(products, pack);
+  }
+  if (pack && Array.isArray(pack.boxFlavourIds)) {
+    return groupsForChosenFlavours(products, pack.boxFlavourIds);
+  }
+  if (pack && assortedThreePack(pack)) {
+    return automaticBoxGroups(products, pack).filter((group) => group.id === "classic");
+  }
+  return automaticBoxGroups(products, pack);
 }
 
 function groupsForChosenFlavours(products: Product[], ids: string[]): BoxBuilderGroup[] {
@@ -560,6 +579,25 @@ function groupsForChosenFlavours(products: Product[], ids: string[]): BoxBuilder
   ].filter((group) => group.flavours.length > 0);
 }
 
+export function packFlavourChoices(products: Product[], exceptId?: string) {
+  const order = ["The OG Favourites", "Crunch", "Other"];
+  return products
+    .filter((item) => item.id !== exceptId && canChooseForPack(item))
+    .map((item) => {
+      const section = shopSectionIdFor(item);
+      const group =
+        section === "og-favourites"
+          ? "The OG Favourites"
+          : section === "crunch-with-benefits"
+            ? "Crunch"
+            : "Other";
+      return { id: item.id, name: item.name, group };
+    })
+    .sort(
+      (a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.name.localeCompare(b.name)
+    );
+}
+
 /** A single crinkle the admin can put in a box. Lava, drinks, and packs stay out. */
 export function canChooseForPack(product: Product): boolean {
   if (product.available === false || isLavaProduct(product)) return false;
@@ -576,7 +614,7 @@ export function canChooseForPack(product: Product): boolean {
 
 export function getBoxBuilderFlavours(
   products: Product[],
-  pack?: Pick<Product, "name" | "id" | "lineSlug" | "categorySlug" | "boxFlavourIds">
+  pack?: BoxPack
 ): Product[] {
   return getBoxBuilderGroups(products, pack).flatMap((group) => group.flavours);
 }

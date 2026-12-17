@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import ProductEditor from "@/components/admin/ProductEditor";
-import { canChooseForPack, getBoxBuilderFlavours } from "@/data/products";
+import { assortedThreePack, getBoxBuilderFlavours, packFlavourChoices } from "@/data/products";
 import { getAdminProducts } from "@/lib/supabase/catalog";
 
 export const dynamic = "force-dynamic";
@@ -20,12 +20,15 @@ export default async function EditProductPage({
   const catalogue = await getAdminProducts();
   const product = catalogue.find((item) => item.id === id);
   if (!product) notFound();
-  const flavours = catalogue
-    .filter((item) => item.id !== product.id && canChooseForPack(item))
-    .map((item) => ({ id: item.id, name: item.name }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const flavours = packFlavourChoices(catalogue, product.id);
+  const limitFlavours = product.boxFlavoursLimited ?? assortedThreePack(product);
   const selectedFlavourIds =
-    product.boxFlavourIds ?? getBoxBuilderFlavours(catalogue, product).map((item) => item.id);
+    product.boxFlavoursLimited === true
+      ? (product.boxFlavourIds ?? [])
+      : getBoxBuilderFlavours(
+          catalogue,
+          product.boxFlavoursLimited === false ? { ...product, boxFlavoursLimited: false } : product
+        ).map((item) => item.id);
   const notice = query.published
     ? "Saved to the website. The live shop now shows this version."
     : query.saved
@@ -37,6 +40,7 @@ export default async function EditProductPage({
       notice={notice}
       flavours={flavours}
       selectedFlavourIds={selectedFlavourIds}
+      limitFlavours={limitFlavours}
     />
   );
 }

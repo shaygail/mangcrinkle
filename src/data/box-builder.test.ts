@@ -129,6 +129,29 @@ test("OG favourites stay in the box when only one is flagged for the builder", (
   );
 });
 
+test("an assorted 3-pack starts with only the OG favourites", () => {
+  const groups = getBoxBuilderGroups(liveMenu(), {
+    id: "just-a-tikim-3-pack",
+    name: "Just a Tikim — 3 Pack",
+  });
+  assert.deepEqual(
+    groups.map((group) => group.id),
+    ["classic"]
+  );
+});
+
+test("turning the 3-pack limit off opens every usual flavour", () => {
+  const groups = getBoxBuilderGroups(liveMenu(), {
+    id: "just-a-tikim-3-pack",
+    name: "Just a Tikim — 3 Pack",
+    boxFlavoursLimited: false,
+  });
+  assert.deepEqual(
+    groups.map((group) => group.id),
+    ["classic", "crunch"]
+  );
+});
+
 test("a chosen list replaces the usual box flavours", () => {
   const live = liveMenu();
   const groups = getBoxBuilderGroups(live, {

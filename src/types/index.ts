@@ -22,8 +22,10 @@ export interface Product {
   shopSortOrder?: number;
   /** Available as a flavour in the Box Builder */
   showInBoxBuilder?: boolean;
-  /** Flavours this pack offers. Missing means the usual box list. */
+  /** Flavours this pack offers when the admin has limited the box. */
   boxFlavourIds?: string[];
+  /** False opens the usual list. True uses boxFlavourIds. Missing on a 3-pack means OG favourites only. */
+  boxFlavoursLimited?: boolean;
   boxBuilderSortOrder?: number;
   /** Pack builder page title override */
   builderTitle?: string;
