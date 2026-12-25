@@ -91,10 +91,22 @@ export interface OrderItemPayload {
 
 export type PaymentMethod = "bank" | "cash" | "card";
 
+export type FulfillmentMethod = "pickup" | "delivery";
+
+export interface DeliveryAddress {
+  line1: string;
+  line2?: string;
+  suburb: string;
+  city: string;
+  postcode: string;
+}
+
 export interface OrderRequest {
   customer: OrderCustomer;
   items: OrderItemPayload[];
   payment?: PaymentMethod;
+  fulfillment?: FulfillmentMethod;
+  deliveryAddress?: DeliveryAddress;
   /** Honeypot — must be empty */
   website?: string;
 }
@@ -113,5 +125,11 @@ export interface OrderSummary {
   customer: OrderCustomer;
   lines: OrderLine[];
   subtotal: number;
+  /** NZD shipping for delivery orders; 0 for pickup. */
+  shipping: number;
+  /** subtotal + shipping */
+  total: number;
+  fulfillment: FulfillmentMethod;
+  deliveryAddress?: DeliveryAddress;
   createdAt: string;
 }

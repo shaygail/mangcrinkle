@@ -1,5 +1,6 @@
 import type { StorefrontCopy } from "@/data/storefront-copy";
 import { getProducts, getShopPage, getStoreOutlet, getStorefrontCopy } from "@/lib/content/public";
+import { deliveryEnabled, shippingFeeFor } from "@/lib/delivery";
 import {
   buildOrderSummary,
   generateOrderId,
@@ -62,12 +63,28 @@ export async function prepareOrder(
 
   const payment =
     validated.data.payment ?? paymentFromNotes(notes) ?? "cash";
+  const fulfillment = validated.data.fulfillment ?? "pickup";
+  if (fulfillment === "delivery" && !deliveryEnabled(outlet)) {
+    return {
+      ok: false,
+      status: 409,
+      error: "Delivery is not available right now. Please choose pickup.",
+    };
+  }
 
   const orderId = generateOrderId();
-  const summary = buildOrderSummary(products, validated.data, orderId);
-  if ("error" in summary) {
-    return { ok: false, status: 400, error: summary.error };
+  const built = buildOrderSummary(products, validated.data, orderId, {
+    shipping: 0,
+  });
+  if ("error" in built) {
+    return { ok: false, status: 400, error: built.error };
   }
+  const shipping =
+    fulfillment === "delivery" ? shippingFeeFor(outlet, built.subtotal) : 0;
+  const summary: OrderSummary =
+    shipping === 0
+      ? built
+      : { ...built, shipping, total: built.subtotal + shipping };
 
   return { ok: true, data: { summary, copy, payment } };
 }

@@ -28,6 +28,7 @@ export default function CheckoutPageClient({
   const { items, hydrated } = useCart();
   const orderPlaced = useRef(false);
   const [pickupSummary, setPickupSummary] = useState("");
+  const [fulfillment, setFulfillment] = useState<"pickup" | "delivery">("pickup");
   const windows = useMemo(() => bookableWindows(outlet), [outlet]);
   const preorderOnly = isPreorderOnly(items);
   const closed = outlet.ordersPaused
@@ -44,12 +45,18 @@ export default function CheckoutPageClient({
     }
     if (preorderOnly) {
       setPickupSummary(preorderScheduleLabel(items.map((item) => item.preorderMonth)));
+      setFulfillment("pickup");
       return;
     }
     if (closed) return;
     const session = loadPickupSession(windows);
     setPickupSummary(session.summary);
-  }, [closed, hydrated, items, preorderOnly, router, windows]);
+    setFulfillment(
+      outlet.deliveryEnabled !== false && session.fulfillment === "delivery"
+        ? "delivery"
+        : "pickup"
+    );
+  }, [closed, hydrated, items, outlet.deliveryEnabled, preorderOnly, router, windows]);
 
   const handleSuccess = (orderId: string, meta: CheckoutSuccessMeta) => {
     orderPlaced.current = true;
@@ -89,6 +96,7 @@ export default function CheckoutPageClient({
           onBack={() => router.push("/cart")}
           pickupSummary={pickupSummary}
           scheduleKind={preorderOnly ? "preorder" : "pickup"}
+          fulfillment={fulfillment}
           onSuccess={handleSuccess}
           submitLabel={copy.checkoutSubmitCta}
           outletName={outlet.name}

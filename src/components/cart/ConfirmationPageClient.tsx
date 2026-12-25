@@ -52,8 +52,10 @@ export default function ConfirmationPageClient({
           orderId: data.orderId,
           lines: data.lines,
           subtotal: data.subtotal,
+          shipping: data.shipping,
           pickup: data.pickup,
           payment: data.payment,
+          fulfillment: data.fulfillment,
         };
         saveOrderConfirm(confirmed);
         clearCart();
@@ -170,15 +172,23 @@ export default function ConfirmationPageClient({
               </span>
               <div>
                 <p className="text-[11px] font-extrabold uppercase text-mang-brown-mid">
-                  Pickup Location
+                  {order.fulfillment === "delivery" ? "Delivery" : "Pickup Location"}
                 </p>
-                <p className="font-bold text-mang-brown text-sm">
-                  {outlet.name}
-                </p>
-                <p className="text-xs text-mang-brown-mid">{outlet.hours}</p>
-                {outlet.address ? (
-                  <p className="text-xs text-mang-brown-mid">{outlet.address}</p>
-                ) : null}
+                {order.fulfillment === "delivery" ? (
+                  <p className="font-bold text-mang-brown text-sm">
+                    {outlet.deliveryLabel?.trim() || "NZ delivery"}
+                  </p>
+                ) : (
+                  <>
+                    <p className="font-bold text-mang-brown text-sm">
+                      {outlet.name}
+                    </p>
+                    <p className="text-xs text-mang-brown-mid">{outlet.hours}</p>
+                    {outlet.address ? (
+                      <p className="text-xs text-mang-brown-mid">{outlet.address}</p>
+                    ) : null}
+                  </>
+                )}
               </div>
             </div>
             <div className="flex gap-3">
@@ -189,13 +199,17 @@ export default function ConfirmationPageClient({
                 <p className="text-[11px] font-extrabold uppercase text-mang-brown-mid">
                   {order.pickup.startsWith("Pre-order")
                     ? "Pre-order"
-                    : "Selected Schedule Window"}
+                    : order.fulfillment === "delivery"
+                      ? "Delivery window"
+                      : "Selected Schedule Window"}
                 </p>
                 <p className="font-bold text-mang-brown text-sm">
                   {order.pickup}
                 </p>
                 <p className="text-xs italic text-mang-brown-mid">
-                  {outlet.pickupNote}
+                  {order.fulfillment === "delivery"
+                    ? outlet.deliveryNote || outlet.pickupNote
+                    : outlet.pickupNote}
                 </p>
               </div>
             </div>
@@ -217,6 +231,14 @@ export default function ConfirmationPageClient({
               </span>
             </div>
           ))}
+          {typeof order.shipping === "number" && order.fulfillment === "delivery" ? (
+            <div className="flex justify-between gap-3 text-sm text-mang-brown">
+              <span>{outlet.deliveryLabel?.trim() || "NZ delivery"}</span>
+              <span className="font-bold shrink-0">
+                {order.shipping > 0 ? `$${order.shipping.toFixed(2)}` : "Free"}
+              </span>
+            </div>
+          ) : null}
           <div className="border-t border-dashed border-mang-brown/30 pt-3 flex justify-between items-end">
             <span className="menu-title-3d text-lg">Total</span>
             <div className="text-right">

@@ -1,5 +1,6 @@
 import type { StorefrontCopy } from "@/data/storefront-copy";
 import { fallbackStorefrontCopy } from "@/data/storefront-copy";
+import { formatDeliveryAddress } from "@/lib/delivery";
 import type { OrderSummary } from "@/types";
 
 export function bankDetailLines(copy: StorefrontCopy) {
@@ -27,7 +28,7 @@ export function isCardPayment(notes?: string) {
 }
 
 export function fillCustomerEmail(template: string, order: OrderSummary) {
-  const total = `$${order.subtotal.toFixed(2)}`;
+  const total = `$${(order.total ?? order.subtotal).toFixed(2)}`;
   return template
     .replaceAll("{name}", order.customer.name)
     .replaceAll("{orderId}", order.orderId)
@@ -40,8 +41,13 @@ export function customerEmailSubject(copy: StorefrontCopy, order: OrderSummary) 
   return fillCustomerEmail(template, order);
 }
 
-function pickupFromNotes(notes?: string) {
-  return notes?.match(/Pickup:\s*([^·\n]+)/)?.[1]?.trim() ?? "";
+function scheduleFromNotes(notes?: string) {
+  const text = notes ?? "";
+  return (
+    text.match(/Delivery:\s*([^·\n]+)/)?.[1]?.trim() ||
+    text.match(/Pickup:\s*([^·\n]+)/)?.[1]?.trim() ||
+    ""
+  );
 }
 
 /** The plain-text email the customer receives after placing an order. */
@@ -54,9 +60,21 @@ export function formatCustomerEmail(order: OrderSummary, copy: StorefrontCopy) {
   for (const line of order.lines) {
     parts.push(`${line.quantity} × ${line.name} — $${line.lineTotal.toFixed(2)}`);
   }
-  parts.push(`Total: $${order.subtotal.toFixed(2)}`);
-  const pickup = pickupFromNotes(order.customer.notes);
-  if (pickup) parts.push(`Pickup: ${pickup}`);
+  if (order.shipping > 0) {
+    parts.push(`Shipping: $${order.shipping.toFixed(2)}`);
+  } else if (order.fulfillment === "delivery") {
+    parts.push("Shipping: Free");
+  }
+  parts.push(`Total: $${(order.total ?? order.subtotal).toFixed(2)}`);
+  const schedule = scheduleFromNotes(order.customer.notes);
+  if (order.fulfillment === "delivery") {
+    if (schedule) parts.push(`Delivery window: ${schedule}`);
+    if (order.deliveryAddress) {
+      parts.push(`Deliver to: ${formatDeliveryAddress(order.deliveryAddress)}`);
+    }
+  } else if (schedule) {
+    parts.push(`Pickup: ${schedule}`);
+  }
   if (isCardPayment(order.customer.notes)) {
     parts.push("Paid by card.");
   }

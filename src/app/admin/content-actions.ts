@@ -572,6 +572,17 @@ export async function saveWebsiteAction(
     .map(String)
     .map((window) => window.trim())
     .filter(Boolean);
+  const deliveryFeeRaw = String(formData.get("deliveryFee") ?? "").trim();
+  const deliveryFreeMinRaw = String(formData.get("deliveryFreeMin") ?? "").trim();
+  const deliveryFee = deliveryFeeRaw === "" ? 12 : Number(deliveryFeeRaw);
+  const deliveryFreeMin =
+    deliveryFreeMinRaw === "" ? 0 : Number(deliveryFreeMinRaw);
+  if (!Number.isFinite(deliveryFee) || deliveryFee < 0) {
+    return { error: "Delivery fee must be a number 0 or more." };
+  }
+  if (!Number.isFinite(deliveryFreeMin) || deliveryFreeMin < 0) {
+    return { error: "Free delivery minimum must be a number 0 or more." };
+  }
   await saveDoc("store_outlet", {
     name: String(formData.get("outletName") ?? "").trim(),
     cartLabel: String(formData.get("outletName") ?? "").trim(),
@@ -582,6 +593,11 @@ export async function saveWebsiteAction(
     blockedWindows,
     ordersPaused: formData.get("ordersPaused") === "on",
     ordersPausedNote: String(formData.get("ordersPausedNote") ?? "").trim(),
+    deliveryEnabled: formData.get("deliveryEnabled") === "on",
+    deliveryFee,
+    deliveryFreeMin,
+    deliveryNote: String(formData.get("deliveryNote") ?? "").trim(),
+    deliveryLabel: String(formData.get("deliveryLabel") ?? "").trim() || "NZ delivery",
   });
   const orderSteps = [];
   for (let index = 0; index < 12; index += 1) {

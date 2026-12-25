@@ -62,19 +62,35 @@ export async function POST(request: Request) {
       customer_email: summary.customer.email,
       client_reference_id: summary.orderId,
       allowed_payment_method_types: ["card"],
-      line_items: summary.lines.map((line) => ({
-        quantity: line.quantity,
-        price_data: {
-          currency: "nzd",
-          unit_amount: dollarsToCents(line.unitPrice),
-          product_data: {
-            name: line.name,
-            description: [line.milk ? `Milk: ${line.milk}` : null, line.packSummary]
-              .filter(Boolean)
-              .join(" · ") || undefined,
+      line_items: [
+        ...summary.lines.map((line) => ({
+          quantity: line.quantity,
+          price_data: {
+            currency: "nzd",
+            unit_amount: dollarsToCents(line.unitPrice),
+            product_data: {
+              name: line.name,
+              description: [line.milk ? `Milk: ${line.milk}` : null, line.packSummary]
+                .filter(Boolean)
+                .join(" · ") || undefined,
+            },
           },
-        },
-      })),
+        })),
+        ...(summary.shipping > 0
+          ? [
+              {
+                quantity: 1,
+                price_data: {
+                  currency: "nzd",
+                  unit_amount: dollarsToCents(summary.shipping),
+                  product_data: {
+                    name: "NZ delivery",
+                  },
+                },
+              },
+            ]
+          : []),
+      ],
       metadata: {
         order_id: summary.orderId,
       },

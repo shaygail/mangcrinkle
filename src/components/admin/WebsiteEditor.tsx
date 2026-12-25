@@ -125,6 +125,43 @@ export default function WebsiteEditor({
         </div>
       </Section>
 
+      <Section title="NZ delivery">
+        <p className="text-[14px] text-mang-brown-mid">
+          Customers can keep using the same schedule windows, then choose delivery to anywhere in New
+          Zealand at checkout. Publish the homepage for changes to go live.
+        </p>
+        <label className="flex items-center gap-2 text-[14px] font-bold text-mang-brown">
+          <input
+            type="checkbox"
+            name="deliveryEnabled"
+            defaultChecked={outlet.deliveryEnabled !== false}
+          />
+          Offer NZ delivery
+        </label>
+        <Text
+          label="Delivery label"
+          name="deliveryLabel"
+          defaultValue={outlet.deliveryLabel ?? "NZ delivery"}
+        />
+        <Text
+          label="Flat shipping fee (NZD)"
+          name="deliveryFee"
+          defaultValue={String(outlet.deliveryFee ?? 12)}
+        />
+        <Text
+          label="Free shipping from (NZD, 0 = never)"
+          name="deliveryFreeMin"
+          defaultValue={String(outlet.deliveryFreeMin ?? 0)}
+        />
+        <Area
+          label="Delivery note"
+          name="deliveryNote"
+          defaultValue={
+            outlet.deliveryNote ?? "We deliver nationwide across New Zealand."
+          }
+        />
+      </Section>
+
       <Section title="How to order">
         {orderSteps.map((step, index) => (
           <div key={step.id} className="space-y-3 border border-mang-tan p-3">

@@ -14,6 +14,9 @@ const order: OrderSummary = {
   },
   lines: [{ name: "Ube", quantity: 2, unitPrice: 5, lineTotal: 10 }],
   subtotal: 10,
+  shipping: 0,
+  total: 10,
+  fulfillment: "pickup",
   createdAt: "2026-12-10T00:00:00.000Z",
 };
 

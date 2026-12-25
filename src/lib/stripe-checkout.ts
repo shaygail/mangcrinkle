@@ -14,8 +14,10 @@ export type StripeCheckoutPayload = {
   confirm: {
     lines: { name: string; qty: number; total: number }[];
     subtotal: number;
+    shipping?: number;
     pickup: string;
     payment: string;
+    fulfillment?: OrderSummary["fulfillment"];
   };
 };
 
@@ -35,15 +37,22 @@ function pickupFromNotes(notes?: string) {
 }
 
 export function confirmFromSummary(summary: OrderSummary): StripeCheckoutPayload["confirm"] {
+  const schedule =
+    summary.customer.notes?.match(/(?:Delivery|Pickup|Pre-order):\s*([^·\n]+)/)?.[1]?.trim() ||
+    pickupFromNotes(summary.customer.notes) ||
+    summary.customer.notes ||
+    "";
   return {
     lines: summary.lines.map((line) => ({
       name: line.name,
       qty: line.quantity,
       total: line.lineTotal,
     })),
-    subtotal: summary.subtotal,
-    pickup: pickupFromNotes(summary.customer.notes) || summary.customer.notes || "",
+    subtotal: summary.total ?? summary.subtotal,
+    shipping: summary.shipping,
+    pickup: schedule,
     payment: "Card",
+    fulfillment: summary.fulfillment,
   };
 }
 
@@ -56,7 +65,7 @@ export async function savePendingCheckout(
     stripe_session_id: sessionId,
     order_id: payload.summary.orderId,
     status: "pending",
-    amount_cents: dollarsToCents(payload.summary.subtotal),
+    amount_cents: dollarsToCents(payload.summary.total ?? payload.summary.subtotal),
     currency: "NZD",
     customer_email: payload.summary.customer.email,
     payload,

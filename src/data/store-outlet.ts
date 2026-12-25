@@ -10,6 +10,16 @@ export interface StoreOutlet {
   /** Closes every pickup window. */
   ordersPaused?: boolean;
   ordersPausedNote?: string;
+  /** Offer nationwide NZ courier delivery alongside pickup. */
+  deliveryEnabled?: boolean;
+  /** Flat NZD shipping fee. Editable in the admin CMS. */
+  deliveryFee?: number;
+  /** Subtotal (NZD) at which shipping becomes free. 0 = never free. */
+  deliveryFreeMin?: number;
+  /** Shown on cart/checkout when delivery is selected. */
+  deliveryNote?: string;
+  /** Short label, e.g. "NZ delivery". */
+  deliveryLabel?: string;
 }
 
 export const DEFAULT_PICKUP_WINDOWS = [
@@ -29,6 +39,11 @@ export const fallbackStoreOutlet: StoreOutlet = {
   address: "Auckland",
   pickupNote: "Arrive during this window for fresh & warm cookies.",
   pickupWindows: [...DEFAULT_PICKUP_WINDOWS],
+  deliveryEnabled: true,
+  deliveryFee: 12,
+  deliveryFreeMin: 0,
+  deliveryNote: "We deliver nationwide across New Zealand.",
+  deliveryLabel: "NZ delivery",
 };
 
 /** Pickup is in Auckland. Never show a saved Manila Town Kitchen name. */

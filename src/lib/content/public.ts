@@ -97,6 +97,29 @@ export async function getStoreOutlet() {
     ordersPaused: published?.ordersPaused === true,
     ordersPausedNote:
       typeof published?.ordersPausedNote === "string" ? published.ordersPausedNote : "",
+    deliveryEnabled:
+      published?.deliveryEnabled === true
+        ? true
+        : published?.deliveryEnabled === false
+          ? false
+          : filled.deliveryEnabled,
+    deliveryFee:
+      typeof published?.deliveryFee === "number" && Number.isFinite(published.deliveryFee)
+        ? published.deliveryFee
+        : filled.deliveryFee,
+    deliveryFreeMin:
+      typeof published?.deliveryFreeMin === "number" &&
+      Number.isFinite(published.deliveryFreeMin)
+        ? published.deliveryFreeMin
+        : filled.deliveryFreeMin,
+    deliveryNote:
+      typeof published?.deliveryNote === "string" && published.deliveryNote.trim()
+        ? published.deliveryNote
+        : filled.deliveryNote,
+    deliveryLabel:
+      typeof published?.deliveryLabel === "string" && published.deliveryLabel.trim()
+        ? published.deliveryLabel
+        : filled.deliveryLabel,
   });
 }
 
