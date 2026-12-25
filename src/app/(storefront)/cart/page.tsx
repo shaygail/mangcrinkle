@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import CartPageClient from "@/components/cart/CartPageClient";
-import { getStorefrontCopy, getStoreOutlet } from "@/lib/content/public";
+import {
+  getPromoCodes,
+  getStorefrontCopy,
+  getStoreOutlet,
+} from "@/lib/content/public";
 
 export const metadata: Metadata = {
   title: "Your Sweet Box | Mang Crinkle",
@@ -8,9 +12,10 @@ export const metadata: Metadata = {
 };
 
 export default async function CartPage() {
-  const [copy, outlet] = await Promise.all([
+  const [copy, outlet, promos] = await Promise.all([
     getStorefrontCopy(),
     getStoreOutlet(),
+    getPromoCodes(),
   ]);
-  return <CartPageClient copy={copy} outlet={outlet} />;
+  return <CartPageClient copy={copy} outlet={outlet} promos={promos} />;
 }

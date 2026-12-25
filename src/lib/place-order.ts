@@ -1,5 +1,12 @@
+import { findPromo, promoWaivesShipping } from "@/data/promo-codes";
 import type { StorefrontCopy } from "@/data/storefront-copy";
-import { getProducts, getShopPage, getStoreOutlet, getStorefrontCopy } from "@/lib/content/public";
+import {
+  getProducts,
+  getPromoCodes,
+  getShopPage,
+  getStoreOutlet,
+  getStorefrontCopy,
+} from "@/lib/content/public";
 import {
   deliveryEnabled,
   deliveryNeedsWindow,
@@ -29,11 +36,12 @@ export async function prepareOrder(
     return { ok: false, status: 400, error: validated.error };
   }
 
-  const [products, outlet, copy, shop] = await Promise.all([
+  const [products, outlet, copy, shop, promos] = await Promise.all([
     getProducts(),
     getStoreOutlet(),
     getStorefrontCopy(),
     getShopPage(),
+    getPromoCodes(),
   ]);
   const openMonths = preorderView(shop.preorder);
   for (const item of validated.data.items) {
@@ -90,8 +98,16 @@ export async function prepareOrder(
   if ("error" in built) {
     return { ok: false, status: 400, error: built.error };
   }
+  const promoMatch = findPromo(
+    promos,
+    notes.match(/Promo:\s*([^\n·]+)/i)?.[1]?.trim() ?? ""
+  );
   const shipping =
-    fulfillment === "delivery" ? shippingFeeFor(outlet, built.subtotal) : 0;
+    fulfillment === "delivery"
+      ? shippingFeeFor(outlet, built.subtotal, {
+          waiveShipping: promoWaivesShipping(promoMatch),
+        })
+      : 0;
   const summary: OrderSummary =
     shipping === 0
       ? built

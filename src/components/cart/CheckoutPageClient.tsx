@@ -10,6 +10,7 @@ import {
   loadPickupSession,
   saveOrderConfirm,
 } from "@/lib/order-session";
+import type { PromoCode } from "@/data/promo-codes";
 import { confirmPickupLabel, type StorefrontCopy } from "@/data/storefront-copy";
 import type { StoreOutlet } from "@/data/store-outlet";
 import { isPreorderOnly, preorderScheduleLabel } from "@/lib/preorder";
@@ -18,10 +19,12 @@ import { bookableWindows } from "@/lib/shop-visibility";
 export default function CheckoutPageClient({
   copy,
   outlet,
+  promos = [],
   cardEnabled = false,
 }: {
   copy: StorefrontCopy;
   outlet: StoreOutlet;
+  promos?: PromoCode[];
   cardEnabled?: boolean;
 }) {
   const router = useRouter();
@@ -109,6 +112,7 @@ export default function CheckoutPageClient({
           submitLabel={copy.checkoutSubmitCta}
           outletName={outlet.name}
           outlet={outlet}
+          promos={promos}
           cardEnabled={cardEnabled}
         />
       </div>

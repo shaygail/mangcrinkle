@@ -494,6 +494,10 @@ export async function getPublishedOrderSteps(): Promise<OrderStep[] | null> {
   return getPublishedWebsite<OrderStep[]>("order_steps");
 }
 
+export async function getPublishedPromoCodes() {
+  return getPublishedWebsite<import("@/data/promo-codes").PromoCode[]>("promo_codes");
+}
+
 export type MediaAsset = {
   id: string;
   storage_path: string;

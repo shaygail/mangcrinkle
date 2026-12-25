@@ -4,6 +4,7 @@ import { useActionState, type ReactNode } from "react";
 import { deleteWebsiteItemAction, saveWebsiteAction, type EditorState } from "@/app/admin/content-actions";
 import ConfirmSubmit from "@/components/admin/ConfirmSubmit";
 import type { HomepageContent, OrderStep } from "@/data/homepage";
+import type { PromoCode } from "@/data/promo-codes";
 import { DEFAULT_PICKUP_WINDOWS, type StoreOutlet } from "@/data/store-outlet";
 import type { StorefrontCopy } from "@/data/storefront-copy";
 
@@ -14,6 +15,7 @@ export default function WebsiteEditor({
   outlet,
   copy,
   orderSteps,
+  promoCodes: savedPromos,
   revision = 0,
   notice,
 }: {
@@ -21,6 +23,7 @@ export default function WebsiteEditor({
   outlet: StoreOutlet;
   copy: StorefrontCopy;
   orderSteps: OrderStep[];
+  promoCodes: PromoCode[];
   revision?: number;
   notice?: string;
 }) {
@@ -152,7 +155,7 @@ export default function WebsiteEditor({
         <Text
           label="Free shipping from (NZD, 0 = never)"
           name="deliveryFreeMin"
-          defaultValue={String(outlet.deliveryFreeMin ?? 0)}
+          defaultValue={String(outlet.deliveryFreeMin ?? 100)}
         />
         <Area
           label="Delivery note"
@@ -185,6 +188,80 @@ export default function WebsiteEditor({
             outlet.deliveryLocalNote ?? "Auckland-area deliveries need a drop-off window."
           }
         />
+      </Section>
+
+      <Section title="Promo codes">
+        <p className="text-[14px] text-mang-brown-mid">
+          Codes customers can enter on the cart. Free delivery waives shipping even under the
+          threshold above. Note codes are recorded on the order for you to honour manually.
+          Publish the homepage for changes to go live.
+        </p>
+        {savedPromos.map((promo, index) => (
+          <div key={`${promo.code}-${index}`} className="space-y-3 border border-mang-tan p-3">
+            <Text label="Code" name={`promoCode:${index}`} defaultValue={promo.code} />
+            <label className="block space-y-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em]">Effect</span>
+              <select
+                name={`promoEffect:${index}`}
+                defaultValue={promo.effect}
+                className="w-full border border-mang-brown/25 px-3 py-2.5 text-[15px]"
+              >
+                <option value="free_delivery">Free delivery</option>
+                <option value="note">Note only (no automatic discount)</option>
+              </select>
+            </label>
+            <Area
+              label="Message when applied"
+              name={`promoMessage:${index}`}
+              defaultValue={promo.message}
+            />
+            <label className="flex items-center gap-2 text-[14px] font-bold text-mang-brown">
+              <input
+                type="checkbox"
+                name={`promoEnabled:${index}`}
+                defaultChecked={promo.enabled !== false}
+              />
+              Enabled
+            </label>
+            <ConfirmSubmit
+              form={`delete-promo-${index}`}
+              message={`Delete promo ${promo.code}?`}
+              className="text-[12px] font-bold uppercase tracking-[0.14em] text-mang-brown"
+            >
+              Delete promo
+            </ConfirmSubmit>
+          </div>
+        ))}
+        <div className="space-y-3 border border-dashed border-mang-tan p-3">
+          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-mang-brown-mid">
+            Add another promo
+          </p>
+          <Text label="Code" name={`promoCode:${savedPromos.length}`} defaultValue="" />
+          <label className="block space-y-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em]">Effect</span>
+            <select
+              name={`promoEffect:${savedPromos.length}`}
+              defaultValue="free_delivery"
+              className="w-full border border-mang-brown/25 px-3 py-2.5 text-[15px]"
+            >
+              <option value="free_delivery">Free delivery</option>
+              <option value="note">Note only (no automatic discount)</option>
+            </select>
+          </label>
+          <Area
+            label="Message when applied"
+            name={`promoMessage:${savedPromos.length}`}
+            defaultValue=""
+          />
+          <label className="flex items-center gap-2 text-[14px] font-bold text-mang-brown">
+            <input
+              type="checkbox"
+              name={`promoEnabled:${savedPromos.length}`}
+              defaultChecked
+            />
+            Enabled
+          </label>
+        </div>
       </Section>
 
       <Section title="How to order">
@@ -280,6 +357,16 @@ export default function WebsiteEditor({
     {orderSteps.map((step, index) => (
       <form id={`delete-step-${index}`} key={`delete-step-${step.id}`} action={deleteWebsiteItemAction}>
         <input type="hidden" name="kind" value="step" />
+        <input type="hidden" name="index" value={index} />
+      </form>
+    ))}
+    {savedPromos.map((promo, index) => (
+      <form
+        id={`delete-promo-${index}`}
+        key={`delete-promo-${promo.code}-${index}`}
+        action={deleteWebsiteItemAction}
+      >
+        <input type="hidden" name="kind" value="promo" />
         <input type="hidden" name="index" value={index} />
       </form>
     ))}

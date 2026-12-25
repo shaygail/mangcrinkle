@@ -1,5 +1,6 @@
 import WebsiteEditor from "@/components/admin/WebsiteEditor";
 import { fallbackHomepage, fallbackOrderSteps } from "@/data/homepage";
+import { promoCodes, type PromoCode } from "@/data/promo-codes";
 import { storefrontCopy, type StorefrontCopy } from "@/data/storefront-copy";
 import { fallbackStoreOutlet } from "@/data/store-outlet";
 import { getDraftWebsite } from "@/lib/supabase/catalog";
@@ -19,11 +20,12 @@ export default async function AdminWebsitePage({
     deleted?: string;
     error?: string;
   };
-  const [homepageRow, outletRow, copyRow, stepsRow] = await Promise.all([
+  const [homepageRow, outletRow, copyRow, stepsRow, promosRow] = await Promise.all([
     getDraftWebsite("homepage"),
     getDraftWebsite("store_outlet"),
     getDraftWebsite("storefront_copy"),
     getDraftWebsite("order_steps"),
+    getDraftWebsite("promo_codes"),
   ]);
 
   const notice = query.deleted
@@ -44,6 +46,7 @@ export default async function AdminWebsitePage({
       outlet={(outletRow?.draft_payload as StoreOutlet | undefined) ?? fallbackStoreOutlet}
       copy={storefrontCopy(copyRow?.draft_payload as Partial<StorefrontCopy> | undefined)}
       orderSteps={(stepsRow?.draft_payload as OrderStep[] | undefined) ?? fallbackOrderSteps}
+      promoCodes={promoCodes(promosRow?.draft_payload as PromoCode[] | undefined)}
     />
   );
 }

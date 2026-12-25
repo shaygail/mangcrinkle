@@ -614,6 +614,23 @@ export async function saveWebsiteAction(
     });
   }
   await saveDoc("order_steps", orderSteps);
+  const promos = [];
+  for (let index = 0; index < 24; index += 1) {
+    if (!formData.has(`promoCode:${index}`)) break;
+    const code = String(formData.get(`promoCode:${index}`) ?? "")
+      .trim()
+      .toUpperCase()
+      .replace(/\s+/g, "");
+    if (!code) continue;
+    const effectRaw = String(formData.get(`promoEffect:${index}`) ?? "note").trim();
+    promos.push({
+      code,
+      effect: effectRaw === "free_delivery" ? "free_delivery" : "note",
+      message: String(formData.get(`promoMessage:${index}`) ?? "").trim(),
+      enabled: formData.get(`promoEnabled:${index}`) === "on",
+    });
+  }
+  await saveDoc("promo_codes", promos);
   const copy = await getDraftWebsite("storefront_copy");
   await saveDoc("storefront_copy", {
     ...(copy?.draft_payload ?? {}),
@@ -920,7 +937,14 @@ export async function deleteWebsiteItemAction(formData: FormData): Promise<void>
     refreshSite();
     redirect("/admin/faq?deleted=1");
   }
-  const key = kind === "testimonial" ? "testimonials" : kind === "step" ? "order_steps" : "";
+  const key =
+    kind === "testimonial"
+      ? "testimonials"
+      : kind === "step"
+        ? "order_steps"
+        : kind === "promo"
+          ? "promo_codes"
+          : "";
   if (!key || !Number.isInteger(index) || index < 0) {
     redirect("/admin/website?error=delete");
   }

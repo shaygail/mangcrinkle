@@ -15,17 +15,28 @@ test("shipping uses the CMS flat fee", () => {
 test("shipping is free at or above the CMS threshold", () => {
   assert.equal(
     shippingFeeFor(
-      { ...fallbackStoreOutlet, deliveryFee: 12, deliveryFreeMin: 60 },
-      60
+      { ...fallbackStoreOutlet, deliveryFee: 12, deliveryFreeMin: 100 },
+      100
     ),
     0
   );
   assert.equal(
     shippingFeeFor(
-      { ...fallbackStoreOutlet, deliveryFee: 12, deliveryFreeMin: 60 },
-      59
+      { ...fallbackStoreOutlet, deliveryFee: 12, deliveryFreeMin: 100 },
+      99
     ),
     12
+  );
+});
+
+test("a free-delivery promo waives shipping under the threshold", () => {
+  assert.equal(
+    shippingFeeFor(
+      { ...fallbackStoreOutlet, deliveryFee: 12, deliveryFreeMin: 100 },
+      40,
+      { waiveShipping: true }
+    ),
+    0
   );
 });
 
