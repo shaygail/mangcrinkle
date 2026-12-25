@@ -53,8 +53,9 @@ export const fallbackStoreOutlet: StoreOutlet = {
   pickupWindows: [...DEFAULT_PICKUP_WINDOWS],
   deliveryEnabled: true,
   deliveryFee: 12,
-  deliveryFreeMin: 0,
-  deliveryNote: "We deliver nationwide across New Zealand.",
+  deliveryFreeMin: 100,
+  deliveryNote:
+    "We deliver nationwide across New Zealand. Free shipping on orders $100 and above.",
   deliveryLabel: "NZ delivery",
   deliveryLocalWindows: true,
   deliveryLocalAreas:

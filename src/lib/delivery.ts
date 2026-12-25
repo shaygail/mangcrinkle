@@ -51,9 +51,14 @@ export function deliveryNeedsWindow(
   return isLocalDeliveryArea(outlet, address);
 }
 
-/** NZD fee for a delivery order. Free when subtotal meets the CMS threshold. */
-export function shippingFeeFor(outlet: StoreOutlet, subtotal: number): number {
+/** NZD fee for a delivery order. Free when subtotal meets the CMS threshold or a free-delivery promo applies. */
+export function shippingFeeFor(
+  outlet: StoreOutlet,
+  subtotal: number,
+  options?: { waiveShipping?: boolean }
+): number {
   if (!deliveryEnabled(outlet)) return 0;
+  if (options?.waiveShipping) return 0;
   const fee =
     typeof outlet.deliveryFee === "number" && Number.isFinite(outlet.deliveryFee)
       ? Math.max(0, outlet.deliveryFee)

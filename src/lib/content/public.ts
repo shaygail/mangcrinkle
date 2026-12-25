@@ -1,6 +1,7 @@
 import { fallbackHomepage, fallbackOrderSteps } from "@/data/homepage";
 import { fallbackFaq, type FaqPageContent } from "@/data/faq";
 import { fallbackProducts, withPartyPacks } from "@/data/products";
+import { fallbackPromoCodes, promoCodes } from "@/data/promo-codes";
 import { fallbackShopPage } from "@/data/shop-page";
 import { fallbackStorefrontCopy, storefrontCopy } from "@/data/storefront-copy";
 import { fallbackStoreOutlet, publicOutlet } from "@/data/store-outlet";
@@ -11,6 +12,7 @@ import {
   getPublishedOrderSteps,
   getPublishedOutlet,
   getPublishedProducts,
+  getPublishedPromoCodes,
   getPublishedShopPage,
   getPublishedTestimonials,
 } from "@/lib/supabase/catalog";
@@ -148,4 +150,11 @@ export async function getOrderSteps() {
   if (!isSupabaseConfigured()) return fallbackOrderSteps;
   const published = await getPublishedOrderSteps();
   return published && published.length > 0 ? published : fallbackOrderSteps;
+}
+
+export async function getPromoCodes() {
+  if (!isSupabaseConfigured()) return fallbackPromoCodes;
+  const published = await getPublishedPromoCodes();
+  if (published == null) return fallbackPromoCodes;
+  return promoCodes(published);
 }

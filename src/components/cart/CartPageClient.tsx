@@ -18,6 +18,12 @@ import { firstOpenDay, hasOpenPickupDay, openWindows } from "@/lib/pickup";
 import PickupCalendar from "@/components/cart/PickupCalendar";
 import { bookableWindows } from "@/lib/shop-visibility";
 import { isPreorderOnly, preorderMonthLabel, preorderScheduleLabel } from "@/lib/preorder";
+import {
+  findPromo,
+  normalizePromoCode,
+  promoWaivesShipping,
+  type PromoCode,
+} from "@/data/promo-codes";
 import { confirmPickupLabel } from "@/data/storefront-copy";
 import PickupPlace from "@/components/PickupPlace";
 import {
@@ -38,9 +44,11 @@ import type { StoreOutlet } from "@/data/store-outlet";
 export default function CartPageClient({
   copy,
   outlet,
+  promos,
 }: {
   copy: StorefrontCopy;
   outlet: StoreOutlet;
+  promos: PromoCode[];
 }) {
   const router = useRouter();
   const { products } = useProducts();
@@ -64,7 +72,8 @@ export default function CartPageClient({
     initialPickup.fulfillment === "delivery" ? "delivery" : "pickup"
   );
   const [promo, setPromo] = useState("");
-  const [promoApplied, setPromoApplied] = useState(false);
+  const [appliedPromo, setAppliedPromo] = useState<PromoCode | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const offerDelivery = deliveryEnabled(outlet);
 
@@ -81,9 +90,9 @@ export default function CartPageClient({
       offerDelivery && session.fulfillment === "delivery" ? "delivery" : "pickup"
     );
     setPromo(session.promo);
-    setPromoApplied(session.promo.trim().toUpperCase() === "CRINKLELOVE20");
+    setAppliedPromo(findPromo(promos, session.promo));
     setReady(true);
-  }, [offerDelivery, pickupWindows]);
+  }, [offerDelivery, pickupWindows, promos]);
 
   useEffect(() => {
     if (!ready) return;
@@ -119,9 +128,15 @@ export default function CartPageClient({
 
   const shipping =
     offerDelivery && fulfillment === "delivery"
-      ? shippingFeeFor(outlet, subtotal)
+      ? shippingFeeFor(outlet, subtotal, {
+          waiveShipping: promoWaivesShipping(appliedPromo),
+        })
       : 0;
   const estimatedTotal = subtotal + shipping;
+  const freeFrom =
+    typeof outlet.deliveryFreeMin === "number" && outlet.deliveryFreeMin > 0
+      ? outlet.deliveryFreeMin
+      : 0;
 
   const chosenFulfillment = offerDelivery ? fulfillment : "pickup";
   const needsPickupWindow = chosenFulfillment === "pickup" && !preorderOnly;
@@ -363,29 +378,44 @@ export default function CartPageClient({
                 value={promo}
                 onChange={(e) => {
                   setPromo(e.target.value);
-                  setPromoApplied(false);
+                  setAppliedPromo(null);
+                  setPromoError(null);
                 }}
                 placeholder="Promo code"
                 className="flex-1 min-h-12 border-2 border-mang-brown bg-white px-4 text-sm text-mang-brown placeholder:text-mang-brown-mid focus:outline-none"
               />
               <button
                 type="button"
-                onClick={() =>
-                  setPromoApplied(
-                    promo.trim().toUpperCase() === "CRINKLELOVE20"
-                  )
-                }
+                onClick={() => {
+                  const match = findPromo(promos, promo);
+                  if (!match) {
+                    setAppliedPromo(null);
+                    setPromoError(
+                      normalizePromoCode(promo)
+                        ? "That promo code isn’t valid."
+                        : "Enter a promo code."
+                    );
+                    return;
+                  }
+                  setPromo(match.code);
+                  setAppliedPromo(match);
+                  setPromoError(null);
+                }}
                 className="shrink-0 min-h-12 px-6 border-2 border-mang-brown bg-mang-tan text-[13px] font-extrabold uppercase text-mang-brown"
               >
                 Apply Promo
               </button>
             </div>
-            {promoApplied && (
+            {appliedPromo ? (
               <p className="text-xs font-bold text-mang-brown">
-                Promo noted — we&apos;ll confirm any discount when arranging
-                pickup.
+                {appliedPromo.message}
               </p>
-            )}
+            ) : null}
+            {promoError ? (
+              <p className="text-xs font-bold text-mang-brown-mid" role="alert">
+                {promoError}
+              </p>
+            ) : null}
           </div>
 
           {/* Right: sidebar */}
@@ -488,14 +518,22 @@ export default function CartPageClient({
                 </span>
               </div>
               {fulfillment === "delivery" ? (
-                <div className="flex justify-between text-sm">
-                  <span className="text-mang-brown-mid">
-                    {outlet.deliveryLabel?.trim() || "NZ delivery"}
-                  </span>
-                  <span className="font-bold text-mang-brown">
-                    {shipping > 0 ? `$${shipping.toFixed(2)}` : "Free"}
-                  </span>
-                </div>
+                <>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-mang-brown-mid">
+                      {outlet.deliveryLabel?.trim() || "NZ delivery"}
+                    </span>
+                    <span className="font-bold text-mang-brown">
+                      {shipping > 0 ? `$${shipping.toFixed(2)}` : "Free"}
+                    </span>
+                  </div>
+                  {shipping > 0 && freeFrom > 0 ? (
+                    <p className="text-xs text-mang-brown-mid">
+                      Free delivery from ${freeFrom.toFixed(0)}, or with a free-delivery
+                      promo.
+                    </p>
+                  ) : null}
+                </>
               ) : null}
               <div className="border-t border-dashed border-mang-brown/30 pt-3 flex justify-between items-center">
                 <span className="menu-title-3d text-[26px]">

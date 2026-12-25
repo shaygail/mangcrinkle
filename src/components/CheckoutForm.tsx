@@ -24,6 +24,11 @@ import {
 import Button from "@/components/Button";
 import PickupCalendar from "@/components/cart/PickupCalendar";
 import PickupPlace from "@/components/PickupPlace";
+import {
+  findPromo,
+  promoWaivesShipping,
+  type PromoCode,
+} from "@/data/promo-codes";
 import type { StoreOutlet } from "@/data/store-outlet";
 import { paymentLabel, type PaymentMethod } from "@/lib/payment";
 
@@ -45,6 +50,7 @@ interface CheckoutFormProps {
   submitLabel?: string;
   outletName?: string;
   outlet?: StoreOutlet;
+  promos?: PromoCode[];
   cardEnabled?: boolean;
 }
 
@@ -57,6 +63,7 @@ export default function CheckoutForm({
   submitLabel = "Place Order",
   outletName = "Auckland",
   outlet,
+  promos = [],
   cardEnabled = false,
 }: CheckoutFormProps) {
   const { products } = useProducts();
@@ -80,6 +87,7 @@ export default function CheckoutForm({
   );
   const [deliveryDay, setDeliveryDay] = useState(0);
   const [deliveryTime, setDeliveryTime] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<PromoCode | null>(null);
 
   const fulfillment: FulfillmentMethod =
     outlet && deliveryEnabled(outlet) && fulfillmentProp === "delivery"
@@ -87,10 +95,17 @@ export default function CheckoutForm({
       : "pickup";
   const shipping =
     fulfillment === "delivery" && outlet
-      ? shippingFeeFor(outlet, subtotal)
+      ? shippingFeeFor(outlet, subtotal, {
+          waiveShipping: promoWaivesShipping(appliedPromo),
+        })
       : 0;
   const total = subtotal + shipping;
   const selectedPaymentLabel = paymentLabel(payment);
+
+  useEffect(() => {
+    const session = loadPickupSession(pickupWindows);
+    setAppliedPromo(findPromo(promos, session.promo));
+  }, [pickupWindows, promos]);
   const draftDeliveryAddress = {
     line1: line1.trim(),
     suburb: suburb.trim(),
@@ -169,7 +184,10 @@ export default function CheckoutForm({
             : "Delivery"
           : `Pickup: ${pickupSummary}`;
     const scheduleNote = `${schedulePrefix} · ${selectedPaymentLabel}`;
-    const combinedNotes = [scheduleNote, notes.trim()].filter(Boolean).join("\n");
+    const promoNote = appliedPromo ? `Promo: ${appliedPromo.code}` : "";
+    const combinedNotes = [scheduleNote, promoNote, notes.trim()]
+      .filter(Boolean)
+      .join("\n");
 
     const lines = items.map((item) => ({
       name: preorderLineName(item.product.name, item.preorderMonth),
