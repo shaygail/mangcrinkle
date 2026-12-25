@@ -1,6 +1,10 @@
 import type { StorefrontCopy } from "@/data/storefront-copy";
 import { getProducts, getShopPage, getStoreOutlet, getStorefrontCopy } from "@/lib/content/public";
-import { deliveryEnabled, shippingFeeFor } from "@/lib/delivery";
+import {
+  deliveryEnabled,
+  deliveryNeedsWindow,
+  shippingFeeFor,
+} from "@/lib/delivery";
 import {
   buildOrderSummary,
   generateOrderId,
@@ -58,15 +62,21 @@ export async function prepareOrder(
       error: "Delivery is not available right now. Please choose pickup.",
     };
   }
+  const localDeliveryWindow =
+    fulfillment === "delivery" &&
+    validated.data.deliveryAddress != null &&
+    deliveryNeedsWindow(outlet, validated.data.deliveryAddress);
   if (
-    fulfillment === "pickup" &&
+    (fulfillment === "pickup" || localDeliveryWindow) &&
     !preorderOnly &&
     (openWindows.length === 0 || openWindows.every((window) => !notes.includes(window)))
   ) {
     return {
       ok: false,
       status: 409,
-      error: "That pickup time is closed. Go back and choose another window.",
+      error: localDeliveryWindow
+        ? "That delivery window is closed. Go back and choose another time."
+        : "That pickup time is closed. Go back and choose another window.",
     };
   }
 

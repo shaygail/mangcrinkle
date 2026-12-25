@@ -1,10 +1,20 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { getItemUnitPrice, isDrink, isPack } from "@/lib/cart";
-import { deliveryEnabled, shippingFeeFor } from "@/lib/delivery";
+import {
+  deliveryEnabled,
+  deliveryNeedsWindow,
+  shippingFeeFor,
+} from "@/lib/delivery";
+import {
+  buildPickupSummary,
+  loadPickupSession,
+} from "@/lib/order-session";
+import { firstOpenDay, hasOpenPickupDay, openWindows } from "@/lib/pickup";
 import { preorderLineName } from "@/lib/preorder";
+import { bookableWindows } from "@/lib/shop-visibility";
 import { useProducts } from "@/context/ProductsContext";
 import {
   DeliveryAddress,
@@ -12,6 +22,7 @@ import {
   OrderItemPayload,
 } from "@/types";
 import Button from "@/components/Button";
+import PickupCalendar from "@/components/cart/PickupCalendar";
 import PickupPlace from "@/components/PickupPlace";
 import type { StoreOutlet } from "@/data/store-outlet";
 import { paymentLabel, type PaymentMethod } from "@/lib/payment";
@@ -63,6 +74,12 @@ export default function CheckoutForm({
   const [payment, setPayment] = useState<PaymentMethod>("cash");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const pickupWindows = useMemo(
+    () => (outlet ? bookableWindows(outlet) : []),
+    [outlet]
+  );
+  const [deliveryDay, setDeliveryDay] = useState(0);
+  const [deliveryTime, setDeliveryTime] = useState("");
 
   const fulfillment: FulfillmentMethod =
     outlet && deliveryEnabled(outlet) && fulfillmentProp === "delivery"
@@ -74,10 +91,41 @@ export default function CheckoutForm({
       : 0;
   const total = subtotal + shipping;
   const selectedPaymentLabel = paymentLabel(payment);
+  const draftDeliveryAddress = {
+    line1: line1.trim(),
+    suburb: suburb.trim(),
+    city: city.trim(),
+    postcode: postcode.trim(),
+  };
+  const needsLocalWindow =
+    fulfillment === "delivery" &&
+    outlet != null &&
+    Boolean(draftDeliveryAddress.suburb && draftDeliveryAddress.city && draftDeliveryAddress.postcode) &&
+    deliveryNeedsWindow(outlet, draftDeliveryAddress);
+  const deliveryTimes = openWindows(pickupWindows, deliveryDay);
+  const deliveryScheduleOpen = hasOpenPickupDay(pickupWindows);
+
+  useEffect(() => {
+    if (!needsLocalWindow || pickupWindows.length === 0) return;
+    const session = loadPickupSession(pickupWindows);
+    setDeliveryDay(session.dayOffset);
+    setDeliveryTime(session.time);
+  }, [needsLocalWindow, pickupWindows]);
+
+  useEffect(() => {
+    if (!needsLocalWindow) return;
+    const open = openWindows(pickupWindows, deliveryDay);
+    if (open.length === 0) {
+      const nextDay = firstOpenDay(pickupWindows);
+      if (nextDay !== deliveryDay) setDeliveryDay(nextDay);
+      return;
+    }
+    if (!open.includes(deliveryTime)) setDeliveryTime(open[0] ?? "");
+  }, [deliveryDay, deliveryTime, needsLocalWindow, pickupWindows]);
 
   const scheduleHeading = useMemo(() => {
     if (scheduleKind === "preorder") return "2. Pre-order";
-    if (fulfillment === "delivery") return "2. Delivery window";
+    if (fulfillment === "delivery") return "3. Delivery window";
     return "2. Pickup Schedule";
   }, [fulfillment, scheduleKind]);
 
@@ -85,15 +133,6 @@ export default function CheckoutForm({
     e.preventDefault();
     setError(null);
     setSubmitting(true);
-
-    const schedulePrefix =
-      scheduleKind === "preorder"
-        ? pickupSummary
-        : fulfillment === "delivery"
-          ? "Delivery"
-          : `Pickup: ${pickupSummary}`;
-    const scheduleNote = `${schedulePrefix} · ${selectedPaymentLabel}`;
-    const combinedNotes = [scheduleNote, notes.trim()].filter(Boolean).join("\n");
 
     const deliveryAddress: DeliveryAddress | undefined =
       fulfillment === "delivery"
@@ -105,6 +144,32 @@ export default function CheckoutForm({
             postcode: postcode.trim(),
           }
         : undefined;
+
+    const localWindowRequired =
+      fulfillment === "delivery" &&
+      outlet != null &&
+      deliveryAddress != null &&
+      deliveryNeedsWindow(outlet, deliveryAddress);
+
+    if (localWindowRequired && !deliveryTimes.includes(deliveryTime)) {
+      setError("Please choose a delivery window for Auckland-area orders.");
+      setSubmitting(false);
+      return;
+    }
+
+    const localSummary = localWindowRequired
+      ? buildPickupSummary(deliveryDay, deliveryTime)
+      : "";
+    const schedulePrefix =
+      scheduleKind === "preorder"
+        ? pickupSummary
+        : fulfillment === "delivery"
+          ? localWindowRequired
+            ? `Delivery: ${localSummary}`
+            : "Delivery"
+          : `Pickup: ${pickupSummary}`;
+    const scheduleNote = `${schedulePrefix} · ${selectedPaymentLabel}`;
+    const combinedNotes = [scheduleNote, notes.trim()].filter(Boolean).join("\n");
 
     const lines = items.map((item) => ({
       name: preorderLineName(item.product.name, item.preorderMonth),
@@ -177,7 +242,12 @@ export default function CheckoutForm({
         lines,
         subtotal: total,
         shipping,
-        pickup: pickupSummary,
+        pickup:
+          fulfillment === "delivery"
+            ? localWindowRequired
+              ? localSummary
+              : "Delivery"
+            : pickupSummary,
         payment: selectedPaymentLabel,
         fulfillment,
       });
@@ -366,6 +436,47 @@ export default function CheckoutForm({
         </section>
       ) : null}
 
+      {needsLocalWindow ? (
+        <section className="space-y-3">
+          <h3 className="menu-title-3d text-xl">{scheduleHeading}</h3>
+          <div className="space-y-3">
+            {outlet?.deliveryLocalNote ? (
+              <p className="text-sm text-mang-brown-mid">{outlet.deliveryLocalNote}</p>
+            ) : null}
+            {!deliveryScheduleOpen ? (
+              <p className="text-sm text-mang-brown">
+                No delivery windows are open right now. Please choose pickup, or try again later.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                <PickupCalendar
+                  dayOffset={deliveryDay}
+                  isDayOpen={(day) => openWindows(pickupWindows, day).length > 0}
+                  onChange={(day) => {
+                    const open = openWindows(pickupWindows, day);
+                    setDeliveryDay(day);
+                    if (!open.includes(deliveryTime)) setDeliveryTime(open[0] ?? "");
+                  }}
+                />
+                <select
+                  aria-label="Delivery time"
+                  required
+                  value={deliveryTime}
+                  onChange={(e) => setDeliveryTime(e.target.value)}
+                  className="min-h-11 w-full rounded-lg border-[1.5px] border-mang-brown bg-white px-3 text-sm font-bold text-mang-brown"
+                >
+                  {deliveryTimes.map((time) => (
+                    <option key={time} value={time}>
+                      {time}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+        </section>
+      ) : null}
+
       {fulfillment === "pickup" || scheduleKind === "preorder" ? (
         <section className="space-y-3">
           <h3 className="menu-title-3d text-xl">{scheduleHeading}</h3>
@@ -387,7 +498,9 @@ export default function CheckoutForm({
       ) : null}
 
       <section className="space-y-3">
-        <h3 className="menu-title-3d text-xl">3. Payment Preference</h3>
+        <h3 className="menu-title-3d text-xl">
+          {fulfillment === "delivery" ? (needsLocalWindow ? "4. Payment Preference" : "3. Payment Preference") : "3. Payment Preference"}
+        </h3>
         <p className="text-xs text-mang-brown-mid -mt-1">
           {cardEnabled
             ? "Pay by card now, by bank transfer, or when you pick up."
@@ -467,7 +580,9 @@ export default function CheckoutForm({
       </section>
 
       <section className="bg-mang-cream border border-mang-brown/10 p-5 space-y-3 ">
-        <h3 className="menu-title-3d text-xl">4. Order Summary</h3>
+        <h3 className="menu-title-3d text-xl">
+          {fulfillment === "delivery" ? (needsLocalWindow ? "5. Order Summary" : "4. Order Summary") : "4. Order Summary"}
+        </h3>
         <ul className="space-y-1.5 text-sm text-mang-brown">
           {items.map((item) => (
             <li
@@ -518,7 +633,7 @@ export default function CheckoutForm({
           variant="yellow"
           pop
           fullWidth
-          disabled={submitting}
+          disabled={submitting || (needsLocalWindow && !deliveryScheduleOpen)}
         >
           {submitting
             ? payment === "card"

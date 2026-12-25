@@ -20,6 +20,18 @@ export interface StoreOutlet {
   deliveryNote?: string;
   /** Short label, e.g. "NZ delivery". */
   deliveryLabel?: string;
+  /**
+   * When true, delivery addresses that match deliveryLocalAreas must pick a
+   * time window (same list as pickup). Editable in the admin CMS.
+   */
+  deliveryLocalWindows?: boolean;
+  /**
+   * Comma-separated place names or postcode prefixes that count as local
+   * (e.g. Auckland). Matched against suburb, city, and postcode.
+   */
+  deliveryLocalAreas?: string;
+  /** Note shown when a local delivery window is required. */
+  deliveryLocalNote?: string;
 }
 
 export const DEFAULT_PICKUP_WINDOWS = [
@@ -44,6 +56,10 @@ export const fallbackStoreOutlet: StoreOutlet = {
   deliveryFreeMin: 0,
   deliveryNote: "We deliver nationwide across New Zealand.",
   deliveryLabel: "NZ delivery",
+  deliveryLocalWindows: true,
+  deliveryLocalAreas:
+    "Auckland, North Shore, Waitakere, Manukau, Papakura, Hibiscus Coast, Rodney, Franklin, Albany, Takapuna, Henderson, Botany, Howick, Orewa, 06, 09, 10, 20, 21",
+  deliveryLocalNote: "Auckland-area deliveries need a drop-off window.",
 };
 
 /** Pickup is in Auckland. Never show a saved Manila Town Kitchen name. */

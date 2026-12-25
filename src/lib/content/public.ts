@@ -120,6 +120,20 @@ export async function getStoreOutlet() {
       typeof published?.deliveryLabel === "string" && published.deliveryLabel.trim()
         ? published.deliveryLabel
         : filled.deliveryLabel,
+    deliveryLocalWindows:
+      published?.deliveryLocalWindows === true
+        ? true
+        : published?.deliveryLocalWindows === false
+          ? false
+          : filled.deliveryLocalWindows,
+    deliveryLocalAreas:
+      typeof published?.deliveryLocalAreas === "string" && published.deliveryLocalAreas.trim()
+        ? published.deliveryLocalAreas
+        : filled.deliveryLocalAreas,
+    deliveryLocalNote:
+      typeof published?.deliveryLocalNote === "string" && published.deliveryLocalNote.trim()
+        ? published.deliveryLocalNote
+        : filled.deliveryLocalNote,
   });
 }
 

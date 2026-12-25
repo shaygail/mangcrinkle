@@ -191,7 +191,8 @@ export default function ConfirmationPageClient({
                 )}
               </div>
             </div>
-            {order.fulfillment === "delivery" ? (
+            {order.fulfillment === "delivery" &&
+            (!order.pickup.trim() || /^delivery$/i.test(order.pickup.trim())) ? (
               outlet.deliveryNote ? (
                 <p className="text-xs italic text-mang-brown-mid pl-8">
                   {outlet.deliveryNote}
@@ -206,13 +207,19 @@ export default function ConfirmationPageClient({
                   <p className="text-[11px] font-extrabold uppercase text-mang-brown-mid">
                     {order.pickup.startsWith("Pre-order")
                       ? "Pre-order"
-                      : "Selected Schedule Window"}
+                      : order.fulfillment === "delivery"
+                        ? "Delivery window"
+                        : "Selected Schedule Window"}
                   </p>
                   <p className="font-bold text-mang-brown text-sm">
                     {order.pickup}
                   </p>
                   <p className="text-xs italic text-mang-brown-mid">
-                    {outlet.pickupNote}
+                    {order.fulfillment === "delivery"
+                      ? outlet.deliveryLocalNote ||
+                        outlet.deliveryNote ||
+                        outlet.pickupNote
+                      : outlet.pickupNote}
                   </p>
                 </div>
               </div>

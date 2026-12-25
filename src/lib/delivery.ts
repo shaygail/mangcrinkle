@@ -1,4 +1,4 @@
-import type { StoreOutlet } from "@/data/store-outlet";
+import { fallbackStoreOutlet, type StoreOutlet } from "@/data/store-outlet";
 import type { DeliveryAddress, FulfillmentMethod } from "@/types";
 
 export function isFulfillmentMethod(value: unknown): value is FulfillmentMethod {
@@ -7,6 +7,48 @@ export function isFulfillmentMethod(value: unknown): value is FulfillmentMethod 
 
 export function deliveryEnabled(outlet: StoreOutlet): boolean {
   return outlet.deliveryEnabled === true;
+}
+
+/** Admin-editable match list for “local” delivery (usually Auckland). */
+export function deliveryLocalAreaTerms(outlet: StoreOutlet): string[] {
+  const raw =
+    typeof outlet.deliveryLocalAreas === "string" && outlet.deliveryLocalAreas.trim()
+      ? outlet.deliveryLocalAreas
+      : fallbackStoreOutlet.deliveryLocalAreas ?? "";
+  return raw
+    .split(",")
+    .map((term) => term.trim())
+    .filter(Boolean);
+}
+
+export function isLocalDeliveryArea(
+  outlet: StoreOutlet,
+  address: Pick<DeliveryAddress, "suburb" | "city" | "postcode" | "line1">
+): boolean {
+  const haystack = [address.line1, address.suburb, address.city, address.postcode]
+    .map((part) => part?.trim().toLowerCase() ?? "")
+    .filter(Boolean)
+    .join(" ");
+  const postcode = address.postcode?.replace(/\D/g, "") ?? "";
+  if (!haystack && !postcode) return false;
+
+  return deliveryLocalAreaTerms(outlet).some((term) => {
+    const needle = term.toLowerCase();
+    if (/^\d{2}$/.test(needle)) {
+      return postcode.startsWith(needle);
+    }
+    return haystack.includes(needle);
+  });
+}
+
+/** Local (e.g. Auckland) deliveries can require the same time windows as pickup. */
+export function deliveryNeedsWindow(
+  outlet: StoreOutlet,
+  address: Pick<DeliveryAddress, "suburb" | "city" | "postcode" | "line1">
+): boolean {
+  if (!deliveryEnabled(outlet)) return false;
+  if (outlet.deliveryLocalWindows === false) return false;
+  return isLocalDeliveryArea(outlet, address);
 }
 
 /** NZD fee for a delivery order. Free when subtotal meets the CMS threshold. */

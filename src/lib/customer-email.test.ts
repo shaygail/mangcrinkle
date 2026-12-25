@@ -82,3 +82,27 @@ test("the old confirmation heading is replaced with thank you", () => {
   assert.equal(copy.confirmationTitle, fallbackStorefrontCopy.confirmationTitle);
   assert.equal(copy.confirmationBody, fallbackStorefrontCopy.confirmationBody);
 });
+
+test("local delivery emails include the drop-off window", () => {
+  const copy = storefrontCopy();
+  const deliveryOrder: OrderSummary = {
+    ...order,
+    fulfillment: "delivery",
+    shipping: 12,
+    total: 22,
+    deliveryAddress: {
+      line1: "12 Cookie Lane",
+      suburb: "Ponsonby",
+      city: "Auckland",
+      postcode: "1011",
+    },
+    customer: {
+      ...order.customer,
+      notes: "Delivery: Tomorrow @ 2:00pm · Upon pickup",
+    },
+  };
+  const email = formatCustomerEmail(deliveryOrder, copy);
+  assert.match(email, /Fulfillment: Delivery/);
+  assert.match(email, /Delivery window: Tomorrow @ 2:00pm/);
+  assert.match(email, /Deliver to: 12 Cookie Lane, Ponsonby, Auckland, 1011/);
+});

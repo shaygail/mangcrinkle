@@ -598,6 +598,9 @@ export async function saveWebsiteAction(
     deliveryFreeMin,
     deliveryNote: String(formData.get("deliveryNote") ?? "").trim(),
     deliveryLabel: String(formData.get("deliveryLabel") ?? "").trim() || "NZ delivery",
+    deliveryLocalWindows: formData.get("deliveryLocalWindows") === "on",
+    deliveryLocalAreas: String(formData.get("deliveryLocalAreas") ?? "").trim(),
+    deliveryLocalNote: String(formData.get("deliveryLocalNote") ?? "").trim(),
   });
   const orderSteps = [];
   for (let index = 0; index < 12; index += 1) {

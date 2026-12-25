@@ -69,6 +69,9 @@ export function formatCustomerEmail(order: OrderSummary, copy: StorefrontCopy) {
   const schedule = scheduleFromNotes(order.customer.notes);
   if (order.fulfillment === "delivery") {
     parts.push("Fulfillment: Delivery");
+    if (schedule && schedule.toLowerCase() !== "delivery") {
+      parts.push(`Delivery window: ${schedule}`);
+    }
     if (order.deliveryAddress) {
       parts.push(`Deliver to: ${formatDeliveryAddress(order.deliveryAddress)}`);
     }

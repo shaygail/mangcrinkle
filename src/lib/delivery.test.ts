@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fallbackStoreOutlet } from "@/data/store-outlet";
 import {
+  deliveryNeedsWindow,
+  isLocalDeliveryArea,
   shippingFeeFor,
   validateDeliveryAddress,
 } from "./delivery";
@@ -43,4 +45,34 @@ test("NZ postcodes must be four digits", () => {
     postcode: "1011",
   });
   assert.equal(good.ok, true);
+});
+
+test("Auckland-area addresses count as local for delivery windows", () => {
+  assert.equal(
+    isLocalDeliveryArea(fallbackStoreOutlet, {
+      line1: "12 Cookie Lane",
+      suburb: "Ponsonby",
+      city: "Auckland",
+      postcode: "1011",
+    }),
+    true
+  );
+  assert.equal(
+    isLocalDeliveryArea(fallbackStoreOutlet, {
+      line1: "1 Beach Rd",
+      suburb: "Central",
+      city: "Wellington",
+      postcode: "6011",
+    }),
+    false
+  );
+  assert.equal(
+    deliveryNeedsWindow(fallbackStoreOutlet, {
+      line1: "12 Cookie Lane",
+      suburb: "Ponsonby",
+      city: "Auckland",
+      postcode: "1011",
+    }),
+    true
+  );
 });
