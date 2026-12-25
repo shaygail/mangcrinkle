@@ -125,6 +125,68 @@ export default function WebsiteEditor({
         </div>
       </Section>
 
+      <Section title="NZ delivery">
+        <p className="text-[14px] text-mang-brown-mid">
+          Customers can choose delivery anywhere in New Zealand. For local areas (usually Auckland),
+          you can still ask them to pick a drop-off window. Publish the homepage for changes to go
+          live.
+        </p>
+        <label className="flex items-center gap-2 text-[14px] font-bold text-mang-brown">
+          <input
+            type="checkbox"
+            name="deliveryEnabled"
+            defaultChecked={outlet.deliveryEnabled !== false}
+          />
+          Offer NZ delivery
+        </label>
+        <Text
+          label="Delivery label"
+          name="deliveryLabel"
+          defaultValue={outlet.deliveryLabel ?? "NZ delivery"}
+        />
+        <Text
+          label="Flat shipping fee (NZD)"
+          name="deliveryFee"
+          defaultValue={String(outlet.deliveryFee ?? 12)}
+        />
+        <Text
+          label="Free shipping from (NZD, 0 = never)"
+          name="deliveryFreeMin"
+          defaultValue={String(outlet.deliveryFreeMin ?? 0)}
+        />
+        <Area
+          label="Delivery note"
+          name="deliveryNote"
+          defaultValue={
+            outlet.deliveryNote ?? "We deliver nationwide across New Zealand."
+          }
+        />
+        <label className="flex items-center gap-2 text-[14px] font-bold text-mang-brown">
+          <input
+            type="checkbox"
+            name="deliveryLocalWindows"
+            defaultChecked={outlet.deliveryLocalWindows !== false}
+          />
+          Ask for a time window on local deliveries
+        </label>
+        <Area
+          label="Local areas (comma-separated names or postcode prefixes)"
+          name="deliveryLocalAreas"
+          defaultValue={
+            outlet.deliveryLocalAreas ??
+            "Auckland, North Shore, Waitakere, Manukau, Papakura, Hibiscus Coast, Rodney, Franklin, Albany, Takapuna, Henderson, Botany, Howick, Orewa, 06, 09, 10, 20, 21"
+          }
+          rows={4}
+        />
+        <Area
+          label="Local delivery window note"
+          name="deliveryLocalNote"
+          defaultValue={
+            outlet.deliveryLocalNote ?? "Auckland-area deliveries need a drop-off window."
+          }
+        />
+      </Section>
+
       <Section title="How to order">
         {orderSteps.map((step, index) => (
           <div key={step.id} className="space-y-3 border border-mang-tan p-3">

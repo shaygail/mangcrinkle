@@ -124,7 +124,7 @@ export const fallbackProducts: Product[] = [
   {
     id: "pack-3",
     name: "3 Pack Crinkles",
-    description: "Mix & match any flavours. Premium +$0.50, Signature +$1.00 per crinkle.",
+    description: "Mix & match any flavours. Crunch and non-OG flavours +$1.00 each.",
     price: 13.0,
     image: packImg,
     category: "crinkle-pack",
@@ -133,7 +133,7 @@ export const fallbackProducts: Product[] = [
     id: "pack-6",
     name: "Mang's 6-Pack Assorted",
     description:
-      "Choose your own combination of standard, premium, and signature flavours.",
+      "Choose your own mix. OG flavours at the pack price; crunch and non-OG +$1.00 each.",
     price: 27.0,
     image: packImg,
     category: "crinkle-pack",
@@ -481,6 +481,13 @@ const BOX_BUILDER_MATCHERS: Record<BoxBuilderLine, FlavourMatcher[]> = {
   classic: CLASSIC_BOX_MATCHERS,
   crunch: CRUNCH_BOX_MATCHERS,
 };
+
+/** True for The OG Favourites box flavours (no pack upgrade). Crunch / other = upgrade. */
+export function isOgBoxFlavour(product: Product): boolean {
+  if (!isBoxFlavourCandidate(product)) return false;
+  if (CRUNCH_BOX_MATCHERS.some((match) => match(product))) return false;
+  return CLASSIC_BOX_MATCHERS.some((match) => match(product));
+}
 
 /** Crunch packs only offer crunch. Classic packs only offer classic. Assorted packs offer both. */
 export function boxBuilderLines(

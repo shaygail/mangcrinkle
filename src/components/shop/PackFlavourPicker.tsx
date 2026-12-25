@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Product } from "@/types";
-import { getCrinkleFlavours } from "@/data/products";
+import { getBoxBuilderGroups } from "@/data/products";
 import { useProducts } from "@/context/ProductsContext";
 import {
   getCrinkleLabel,
@@ -13,7 +13,17 @@ import {
 function upgradeSuffix(products: Product[], crinkleId: string): string {
   const fee = getCrinkleUpgradeFee(products, crinkleId);
   if (fee === 0) return "";
-  return fee === 0.5 ? " +$0.50" : " +$1.00";
+  return ` +$${fee.toFixed(2)}`;
+}
+
+function flavourTiers(products: Product[]) {
+  return getBoxBuilderGroups(products)
+    .map((group) => ({
+      label: group.label,
+      feeNote: group.id === "classic" ? "" : " (+$1.00 each)",
+      items: group.flavours,
+    }))
+    .filter((tier) => tier.items.length > 0);
 }
 
 interface PackFlavourPickerProps {
@@ -41,27 +51,8 @@ function FlavourPills({
   variant: "default" | "editorial";
   products: Product[];
 }) {
-  const crinkleFlavours = getCrinkleFlavours(products);
-  const tiers = [
-    {
-      label: "Standard",
-      items: crinkleFlavours.filter((c) => c.category === "crinkle-standard"),
-    },
-    {
-      label: "Premium",
-      items: crinkleFlavours.filter((c) => c.category === "crinkle-premium"),
-    },
-    {
-      label: "Signature",
-      items: crinkleFlavours.filter((c) => c.category === "crinkle-signature"),
-    },
-  ];
-
-  const allFlavours = [
-    ...tiers[0].items,
-    ...tiers[1].items,
-    ...tiers[2].items,
-  ];
+  const tiers = flavourTiers(products);
+  const allFlavours = tiers.flatMap((tier) => tier.items);
 
   const pillClass =
     variant === "editorial"
@@ -97,8 +88,7 @@ function FlavourPills({
         <div key={tier.label}>
           <p className="text-[9px] tracking-[0.2em] uppercase text-mang-brown/45 mb-1.5">
             {tier.label}
-            {tier.label === "Premium" && " (+$0.50 each)"}
-            {tier.label === "Signature" && " (+$1.00 each)"}
+            {tier.feeNote}
           </p>
           <div className="flex gap-2 flex-wrap">
             {tier.items.map((crinkle) => (

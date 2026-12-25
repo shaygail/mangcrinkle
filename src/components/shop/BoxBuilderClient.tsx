@@ -8,6 +8,7 @@ import { getBoxBuilderGroups, getProductById } from "@/data/products";
 import { resolveProductImage } from "@/lib/images";
 import {
   calculatePackUnitPrice,
+  getCrinkleUpgradeFee,
   getPackSize,
   isPack,
   isPackSelectionsComplete,
@@ -250,11 +251,17 @@ export default function BoxBuilderClient({
             <div key={group.id}>
               <h2 className="menu-title-3d text-[22px] leading-none text-mang-brown sm:text-[28px]">
                 {group.label}
+                {group.id !== "classic" ? (
+                  <span className="ml-2 align-middle text-[11px] font-bold uppercase tracking-[0.14em] text-mang-brown-mid">
+                    +$1 each
+                  </span>
+                ) : null}
               </h2>
               <div className="mt-2 divide-y divide-mang-brown/10 border-y border-mang-brown/10">
                 {group.flavours.map((flavour) => {
                   const selected = counts[flavour.id] ?? 0;
                   const canAdd = filled < packSize;
+                  const upgrade = getCrinkleUpgradeFee(products, flavour.id);
                   return (
                     <article
                       key={flavour.id}
@@ -272,6 +279,11 @@ export default function BoxBuilderClient({
                       </div>
                       <h3 className="min-w-0 flex-1 menu-product-title text-[15px] leading-tight tracking-wide text-mang-brown uppercase sm:text-lg">
                         {flavour.name}
+                        {upgrade > 0 ? (
+                          <span className="ml-1.5 text-[11px] font-bold normal-case tracking-normal text-mang-brown-mid">
+                            +${upgrade.toFixed(0)}
+                          </span>
+                        ) : null}
                       </h3>
                       <div className="inline-flex shrink-0 items-center rounded-full border-2 border-mang-brown bg-mang-cream-light font-extrabold">
                         <button

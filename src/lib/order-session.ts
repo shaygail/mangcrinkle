@@ -1,6 +1,7 @@
 import type { CheckoutSuccessMeta } from "@/components/CheckoutForm";
 import { DEFAULT_PICKUP_WINDOWS } from "@/data/store-outlet";
 import { firstOpenDay, lastBookableOffset, openWindows } from "@/lib/pickup";
+import type { FulfillmentMethod } from "@/types";
 
 /** @deprecated Prefer Store Outlet CMS pickupWindows; kept as offline default */
 export const PICKUP_TIMES = DEFAULT_PICKUP_WINDOWS;
@@ -10,6 +11,7 @@ export type PickupSession = {
   time: string;
   summary: string;
   promo: string;
+  fulfillment?: FulfillmentMethod;
 };
 
 export type OrderConfirmSession = CheckoutSuccessMeta & {
@@ -53,11 +55,14 @@ export function normalizePickupSession(
     open = openWindows(windows, dayOffset, now);
   }
   const time = open.includes(session.time) ? session.time : (open[0] ?? "");
+  const fulfillment =
+    session.fulfillment === "delivery" ? "delivery" : "pickup";
   return {
     ...session,
     dayOffset,
     time,
     summary: time ? buildPickupSummary(dayOffset, time) : "",
+    fulfillment,
   };
 }
 
@@ -66,7 +71,7 @@ export function defaultPickupSession(
   now = new Date()
 ): PickupSession {
   return normalizePickupSession(
-    { dayOffset: 0, time: "", summary: "", promo: "" },
+    { dayOffset: 0, time: "", summary: "", promo: "", fulfillment: "pickup" },
     windows,
     now
   );

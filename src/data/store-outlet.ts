@@ -10,6 +10,28 @@ export interface StoreOutlet {
   /** Closes every pickup window. */
   ordersPaused?: boolean;
   ordersPausedNote?: string;
+  /** Offer nationwide NZ courier delivery alongside pickup. */
+  deliveryEnabled?: boolean;
+  /** Flat NZD shipping fee. Editable in the admin CMS. */
+  deliveryFee?: number;
+  /** Subtotal (NZD) at which shipping becomes free. 0 = never free. */
+  deliveryFreeMin?: number;
+  /** Shown on cart/checkout when delivery is selected. */
+  deliveryNote?: string;
+  /** Short label, e.g. "NZ delivery". */
+  deliveryLabel?: string;
+  /**
+   * When true, delivery addresses that match deliveryLocalAreas must pick a
+   * time window (same list as pickup). Editable in the admin CMS.
+   */
+  deliveryLocalWindows?: boolean;
+  /**
+   * Comma-separated place names or postcode prefixes that count as local
+   * (e.g. Auckland). Matched against suburb, city, and postcode.
+   */
+  deliveryLocalAreas?: string;
+  /** Note shown when a local delivery window is required. */
+  deliveryLocalNote?: string;
 }
 
 export const DEFAULT_PICKUP_WINDOWS = [
@@ -29,6 +51,15 @@ export const fallbackStoreOutlet: StoreOutlet = {
   address: "Auckland",
   pickupNote: "Arrive during this window for fresh & warm cookies.",
   pickupWindows: [...DEFAULT_PICKUP_WINDOWS],
+  deliveryEnabled: true,
+  deliveryFee: 12,
+  deliveryFreeMin: 0,
+  deliveryNote: "We deliver nationwide across New Zealand.",
+  deliveryLabel: "NZ delivery",
+  deliveryLocalWindows: true,
+  deliveryLocalAreas:
+    "Auckland, North Shore, Waitakere, Manukau, Papakura, Hibiscus Coast, Rodney, Franklin, Albany, Takapuna, Henderson, Botany, Howick, Orewa, 06, 09, 10, 20, 21",
+  deliveryLocalNote: "Auckland-area deliveries need a drop-off window.",
 };
 
 /** Pickup is in Auckland. Never show a saved Manila Town Kitchen name. */

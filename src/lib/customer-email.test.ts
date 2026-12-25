@@ -14,6 +14,9 @@ const order: OrderSummary = {
   },
   lines: [{ name: "Ube", quantity: 2, unitPrice: 5, lineTotal: 10 }],
   subtotal: 10,
+  shipping: 0,
+  total: 10,
+  fulfillment: "pickup",
   createdAt: "2026-12-10T00:00:00.000Z",
 };
 
@@ -42,6 +45,20 @@ test("bank details and the customer message go in the email", () => {
   assert.match(email, /Reference: MC-1042/);
 });
 
+test("card payments say the order is already paid", () => {
+  const copy = storefrontCopy({
+    bankAccountName: "Mang Crinkle",
+    bankAccountNumber: "01-1234-5678901-00",
+  });
+  const cardOrder: OrderSummary = {
+    ...order,
+    customer: { ...order.customer, notes: "Pickup: Tomorrow @ 10:00am · Card" },
+  };
+  const email = formatCustomerEmail(cardOrder, copy);
+  assert.match(email, /Paid by card/);
+  assert.equal(email.includes("01-1234-5678901-00"), false);
+});
+
 test("paying on pickup leaves the bank account out of the email", () => {
   const copy = storefrontCopy({
     bankAccountName: "Mang Crinkle",
@@ -64,4 +81,28 @@ test("the old confirmation heading is replaced with thank you", () => {
   });
   assert.equal(copy.confirmationTitle, fallbackStorefrontCopy.confirmationTitle);
   assert.equal(copy.confirmationBody, fallbackStorefrontCopy.confirmationBody);
+});
+
+test("local delivery emails include the drop-off window", () => {
+  const copy = storefrontCopy();
+  const deliveryOrder: OrderSummary = {
+    ...order,
+    fulfillment: "delivery",
+    shipping: 12,
+    total: 22,
+    deliveryAddress: {
+      line1: "12 Cookie Lane",
+      suburb: "Ponsonby",
+      city: "Auckland",
+      postcode: "1011",
+    },
+    customer: {
+      ...order.customer,
+      notes: "Delivery: Tomorrow @ 2:00pm · Upon pickup",
+    },
+  };
+  const email = formatCustomerEmail(deliveryOrder, copy);
+  assert.match(email, /Fulfillment: Delivery/);
+  assert.match(email, /Delivery window: Tomorrow @ 2:00pm/);
+  assert.match(email, /Deliver to: 12 Cookie Lane, Ponsonby, Auckland, 1011/);
 });

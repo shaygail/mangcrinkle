@@ -7,10 +7,23 @@ export const metadata: Metadata = {
   description: "Your Mang Crinkle order is confirmed for pickup.",
 };
 
-export default async function OrderConfirmationPage() {
+export default async function OrderConfirmationPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ session_id?: string }>;
+}) {
+  const query = (await Promise.resolve(searchParams ?? {})) as {
+    session_id?: string;
+  };
   const [copy, outlet] = await Promise.all([
     getStorefrontCopy(),
     getStoreOutlet(),
   ]);
-  return <ConfirmationPageClient copy={copy} outlet={outlet} />;
+  return (
+    <ConfirmationPageClient
+      copy={copy}
+      outlet={outlet}
+      sessionId={query.session_id}
+    />
+  );
 }

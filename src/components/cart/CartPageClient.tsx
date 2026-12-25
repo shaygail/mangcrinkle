@@ -13,6 +13,7 @@ import {
   loadPickupSession,
   savePickupSession,
 } from "@/lib/order-session";
+import { deliveryEnabled, shippingFeeFor } from "@/lib/delivery";
 import { firstOpenDay, hasOpenPickupDay, openWindows } from "@/lib/pickup";
 import PickupCalendar from "@/components/cart/PickupCalendar";
 import { bookableWindows } from "@/lib/shop-visibility";
@@ -26,7 +27,7 @@ import {
   isPack,
   milkOptions,
 } from "@/lib/cart";
-import { MilkType } from "@/types";
+import { MilkType, type FulfillmentMethod } from "@/types";
 import ProductImage from "@/components/ProductImage";
 import ProductCard from "@/components/ProductCard";
 import Button from "@/components/Button";
@@ -59,9 +60,13 @@ export default function CartPageClient({
   const [expandedPackLine, setExpandedPackLine] = useState<string | null>(null);
   const [pickupDay, setPickupDay] = useState(initialPickup.dayOffset);
   const [pickupTime, setPickupTime] = useState(initialPickup.time);
+  const [fulfillment, setFulfillment] = useState<FulfillmentMethod>(
+    initialPickup.fulfillment === "delivery" ? "delivery" : "pickup"
+  );
   const [promo, setPromo] = useState("");
   const [promoApplied, setPromoApplied] = useState(false);
   const [ready, setReady] = useState(false);
+  const offerDelivery = deliveryEnabled(outlet);
 
   const suggestions = useMemo(
     () => getBestSellers(products).slice(0, 3),
@@ -72,10 +77,13 @@ export default function CartPageClient({
     const session = loadPickupSession(pickupWindows);
     setPickupDay(session.dayOffset);
     setPickupTime(session.time);
+    setFulfillment(
+      offerDelivery && session.fulfillment === "delivery" ? "delivery" : "pickup"
+    );
     setPromo(session.promo);
     setPromoApplied(session.promo.trim().toUpperCase() === "CRINKLELOVE20");
     setReady(true);
-  }, [pickupWindows]);
+  }, [offerDelivery, pickupWindows]);
 
   useEffect(() => {
     if (!ready) return;
@@ -95,8 +103,9 @@ export default function CartPageClient({
       time: pickupTime,
       summary: buildPickupSummary(pickupDay, pickupTime),
       promo,
+      fulfillment: offerDelivery ? fulfillment : "pickup",
     });
-  }, [pickupDay, pickupTime, promo, ready]);
+  }, [fulfillment, offerDelivery, pickupDay, pickupTime, promo, ready]);
 
   const activeExpandedPackLine =
     expandedPackLine && items.some((item) => item.lineId === expandedPackLine)
@@ -108,13 +117,27 @@ export default function CartPageClient({
   const preorderOnly = isPreorderOnly(items);
   const preorderSummary = preorderScheduleLabel(items.map((item) => item.preorderMonth));
 
+  const shipping =
+    offerDelivery && fulfillment === "delivery"
+      ? shippingFeeFor(outlet, subtotal)
+      : 0;
+  const estimatedTotal = subtotal + shipping;
+
+  const chosenFulfillment = offerDelivery ? fulfillment : "pickup";
+  const needsPickupWindow = chosenFulfillment === "pickup" && !preorderOnly;
+
   const goCheckout = () => {
-    if (!preorderOnly && !timesForDay.includes(pickupTime)) return;
+    if (needsPickupWindow && !timesForDay.includes(pickupTime)) return;
     savePickupSession({
       dayOffset: pickupDay,
       time: pickupTime,
-      summary: preorderOnly ? preorderSummary : buildPickupSummary(pickupDay, pickupTime),
+      summary: preorderOnly
+        ? preorderSummary
+        : chosenFulfillment === "delivery"
+          ? outlet.deliveryLabel?.trim() || "NZ delivery"
+          : buildPickupSummary(pickupDay, pickupTime),
       promo,
+      fulfillment: chosenFulfillment,
     });
     router.push("/checkout");
   };
@@ -370,22 +393,63 @@ export default function CartPageClient({
             <div className="bg-mang-cream border border-mang-brown/10 p-5 space-y-4 ">
               <p className="menu-title-3d text-2xl flex items-center gap-2">
                 <span aria-hidden>📍</span>{" "}
-                {preorderOnly ? "Pre-order" : "Select Pickup Schedule"}
+                {preorderOnly
+                  ? "Pre-order"
+                  : offerDelivery
+                    ? "Pickup or delivery"
+                    : "Select Pickup Schedule"}
               </p>
+              {offerDelivery && !preorderOnly ? (
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { id: "pickup" as const, label: "Pickup" },
+                      {
+                        id: "delivery" as const,
+                        label: outlet.deliveryLabel?.trim() || "NZ delivery",
+                      },
+                    ] as const
+                  ).map((opt) => {
+                    const selected = fulfillment === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setFulfillment(opt.id)}
+                        className={`min-h-11 rounded-xl px-3 text-sm font-bold transition-colors ${
+                          selected
+                            ? "border-[3px] border-mang-brown bg-white text-mang-brown"
+                            : "border-[1.5px] border-mang-brown bg-mang-cream-light text-mang-brown-mid"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+              {fulfillment === "delivery" && outlet.deliveryNote ? (
+                <p className="text-sm text-mang-brown-mid">{outlet.deliveryNote}</p>
+              ) : null}
               {preorderOnly ? (
                 <p className="text-sm text-mang-brown">{preorderSummary}</p>
               ) : null}
-              <PickupPlace outlet={outlet} />
+              {fulfillment === "pickup" || preorderOnly ? (
+                <PickupPlace outlet={outlet} />
+              ) : null}
               {outlet.ordersPaused ? (
                 <p className="text-sm text-mang-brown">
                   {outlet.ordersPausedNote || "Orders are paused right now. Check back soon."}
                 </p>
-              ) : preorderOnly ? null : !scheduleOpen ? (
+              ) : fulfillment === "delivery" && !preorderOnly ? null : preorderOnly ? null : !scheduleOpen ? (
                 <p className="text-sm text-mang-brown">
                   No pickup times are open right now.
                 </p>
               ) : (
               <div className="space-y-2.5">
+                <p className="text-xs font-bold uppercase tracking-wide text-mang-brown-mid">
+                  Pickup window
+                </p>
                 <PickupCalendar
                   dayOffset={pickupDay}
                   isDayOpen={(day) => openWindows(pickupWindows, day).length > 0}
@@ -423,12 +487,22 @@ export default function CartPageClient({
                   ${subtotal.toFixed(2)}
                 </span>
               </div>
+              {fulfillment === "delivery" ? (
+                <div className="flex justify-between text-sm">
+                  <span className="text-mang-brown-mid">
+                    {outlet.deliveryLabel?.trim() || "NZ delivery"}
+                  </span>
+                  <span className="font-bold text-mang-brown">
+                    {shipping > 0 ? `$${shipping.toFixed(2)}` : "Free"}
+                  </span>
+                </div>
+              ) : null}
               <div className="border-t border-dashed border-mang-brown/30 pt-3 flex justify-between items-center">
                 <span className="menu-title-3d text-[26px]">
                   Estimated Total
                 </span>
                 <span className="font-extrabold text-2xl text-mang-brown">
-                  ${subtotal.toFixed(2)}
+                  ${estimatedTotal.toFixed(2)}
                 </span>
               </div>
               <Button
@@ -438,7 +512,7 @@ export default function CartPageClient({
                 onClick={goCheckout}
                 disabled={
                   outlet.ordersPaused ||
-                  (!preorderOnly && !timesForDay.includes(pickupTime))
+                  (needsPickupWindow && !timesForDay.includes(pickupTime))
                 }
               >
                 {confirmPickupLabel(copy.cartCheckoutCta)}

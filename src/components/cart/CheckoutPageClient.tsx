@@ -18,19 +18,25 @@ import { bookableWindows } from "@/lib/shop-visibility";
 export default function CheckoutPageClient({
   copy,
   outlet,
+  cardEnabled = false,
 }: {
   copy: StorefrontCopy;
   outlet: StoreOutlet;
+  cardEnabled?: boolean;
 }) {
   const router = useRouter();
   const { items, hydrated } = useCart();
   const orderPlaced = useRef(false);
   const [pickupSummary, setPickupSummary] = useState("");
+  const [fulfillment, setFulfillment] = useState<"pickup" | "delivery">("pickup");
+  const [sessionReady, setSessionReady] = useState(false);
   const windows = useMemo(() => bookableWindows(outlet), [outlet]);
   const preorderOnly = isPreorderOnly(items);
+  const deliveryChosen =
+    outlet.deliveryEnabled !== false && fulfillment === "delivery";
   const closed = outlet.ordersPaused
     ? outlet.ordersPausedNote || "Orders are paused right now. Check back soon."
-    : !preorderOnly && windows.length === 0
+    : !preorderOnly && !deliveryChosen && windows.length === 0
       ? "No pickup times are open right now."
       : "";
 
@@ -42,12 +48,23 @@ export default function CheckoutPageClient({
     }
     if (preorderOnly) {
       setPickupSummary(preorderScheduleLabel(items.map((item) => item.preorderMonth)));
+      setFulfillment("pickup");
+      setSessionReady(true);
       return;
     }
-    if (closed) return;
     const session = loadPickupSession(windows);
-    setPickupSummary(session.summary);
-  }, [closed, hydrated, items, preorderOnly, router, windows]);
+    const nextFulfillment =
+      outlet.deliveryEnabled !== false && session.fulfillment === "delivery"
+        ? "delivery"
+        : "pickup";
+    setFulfillment(nextFulfillment);
+    setPickupSummary(
+      nextFulfillment === "delivery"
+        ? outlet.deliveryLabel?.trim() || "NZ delivery"
+        : session.summary
+    );
+    setSessionReady(true);
+  }, [hydrated, items, outlet.deliveryEnabled, outlet.deliveryLabel, preorderOnly, router, windows]);
 
   const handleSuccess = (orderId: string, meta: CheckoutSuccessMeta) => {
     orderPlaced.current = true;
@@ -55,7 +72,7 @@ export default function CheckoutPageClient({
     router.replace("/order/confirmation");
   };
 
-  if (hydrated && items.length > 0 && closed) {
+  if (hydrated && items.length > 0 && sessionReady && closed) {
     return (
       <div className="bg-mang-cream-light min-h-[50vh] flex items-center justify-center px-6">
         <p className="max-w-md text-center text-sm text-mang-brown">{closed}</p>
@@ -63,7 +80,7 @@ export default function CheckoutPageClient({
     );
   }
 
-  if (!hydrated || items.length === 0 || !pickupSummary) {
+  if (!hydrated || items.length === 0 || !sessionReady || !pickupSummary) {
     return (
       <div className="bg-mang-cream-light min-h-[50vh] flex items-center justify-center">
         <p className="text-sm text-mang-brown-mid">Loading checkout…</p>
@@ -87,10 +104,12 @@ export default function CheckoutPageClient({
           onBack={() => router.push("/cart")}
           pickupSummary={pickupSummary}
           scheduleKind={preorderOnly ? "preorder" : "pickup"}
+          fulfillment={fulfillment}
           onSuccess={handleSuccess}
           submitLabel={copy.checkoutSubmitCta}
           outletName={outlet.name}
           outlet={outlet}
+          cardEnabled={cardEnabled}
         />
       </div>
     </div>

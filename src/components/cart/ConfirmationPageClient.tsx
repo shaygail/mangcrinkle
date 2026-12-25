@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Button from "@/components/Button";
+import { useCart } from "@/context/CartContext";
 import {
   loadOrderConfirm,
+  saveOrderConfirm,
   type OrderConfirmSession,
 } from "@/lib/order-session";
 import type { StorefrontCopy } from "@/data/storefront-copy";
@@ -15,15 +17,67 @@ import { bankDetailLines, hasBankDetails } from "@/lib/customer-email";
 export default function ConfirmationPageClient({
   copy,
   outlet,
+  sessionId,
 }: {
   copy: StorefrontCopy;
   outlet: StoreOutlet;
+  sessionId?: string;
 }) {
   const router = useRouter();
+  const { clearCart } = useCart();
   const [order, setOrder] = useState<OrderConfirmSession | null>(null);
   const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+
+    async function loadCardOrder(id: string) {
+      try {
+        const res = await fetch(
+          `/api/checkout/stripe/session?session_id=${encodeURIComponent(id)}`
+        );
+        const data = (await res.json()) as OrderConfirmSession & {
+          success?: boolean;
+          error?: string;
+        };
+        if (!res.ok || !data.success || !data.orderId) {
+          if (!cancelled) {
+            setError(data.error ?? "This card payment is not complete yet.");
+            setReady(true);
+          }
+          return;
+        }
+        const confirmed: OrderConfirmSession = {
+          orderId: data.orderId,
+          lines: data.lines,
+          subtotal: data.subtotal,
+          shipping: data.shipping,
+          pickup: data.pickup,
+          payment: data.payment,
+          fulfillment: data.fulfillment,
+        };
+        saveOrderConfirm(confirmed);
+        clearCart();
+        if (!cancelled) {
+          setOrder(confirmed);
+          setReady(true);
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Could not confirm this card payment. Please check your email.");
+          setReady(true);
+        }
+      }
+    }
+
+    if (sessionId) {
+      void loadCardOrder(sessionId);
+      return () => {
+        cancelled = true;
+      };
+    }
+
     const session = loadOrderConfirm();
     if (!session) {
       router.replace("/shop");
@@ -31,12 +85,22 @@ export default function ConfirmationPageClient({
     }
     setOrder(session);
     setReady(true);
-  }, [router]);
+  }, [clearCart, router, sessionId]);
 
-  if (!ready || !order) {
+  if (!ready) {
     return (
       <div className="bg-mang-cream-light min-h-[50vh] flex items-center justify-center">
         <p className="text-sm text-mang-brown-mid">Loading confirmation…</p>
+      </div>
+    );
+  }
+
+  if (!order) {
+    return (
+      <div className="bg-mang-cream-light min-h-[50vh] flex items-center justify-center px-6">
+        <p className="max-w-md text-center text-sm text-mang-brown">
+          {error ?? "Loading confirmation…"}
+        </p>
       </div>
     );
   }
@@ -108,35 +172,58 @@ export default function ConfirmationPageClient({
               </span>
               <div>
                 <p className="text-[11px] font-extrabold uppercase text-mang-brown-mid">
-                  Pickup Location
+                  {order.fulfillment === "delivery" ? "Delivery" : "Pickup Location"}
                 </p>
-                <p className="font-bold text-mang-brown text-sm">
-                  {outlet.name}
-                </p>
-                <p className="text-xs text-mang-brown-mid">{outlet.hours}</p>
-                {outlet.address ? (
-                  <p className="text-xs text-mang-brown-mid">{outlet.address}</p>
-                ) : null}
+                {order.fulfillment === "delivery" ? (
+                  <p className="font-bold text-mang-brown text-sm">
+                    {outlet.deliveryLabel?.trim() || "NZ delivery"}
+                  </p>
+                ) : (
+                  <>
+                    <p className="font-bold text-mang-brown text-sm">
+                      {outlet.name}
+                    </p>
+                    <p className="text-xs text-mang-brown-mid">{outlet.hours}</p>
+                    {outlet.address ? (
+                      <p className="text-xs text-mang-brown-mid">{outlet.address}</p>
+                    ) : null}
+                  </>
+                )}
               </div>
             </div>
-            <div className="flex gap-3">
-              <span className="text-xl" aria-hidden>
-                ⏰
-              </span>
-              <div>
-                <p className="text-[11px] font-extrabold uppercase text-mang-brown-mid">
-                  {order.pickup.startsWith("Pre-order")
-                    ? "Pre-order"
-                    : "Selected Schedule Window"}
+            {order.fulfillment === "delivery" &&
+            (!order.pickup.trim() || /^delivery$/i.test(order.pickup.trim())) ? (
+              outlet.deliveryNote ? (
+                <p className="text-xs italic text-mang-brown-mid pl-8">
+                  {outlet.deliveryNote}
                 </p>
-                <p className="font-bold text-mang-brown text-sm">
-                  {order.pickup}
-                </p>
-                <p className="text-xs italic text-mang-brown-mid">
-                  {outlet.pickupNote}
-                </p>
+              ) : null
+            ) : (
+              <div className="flex gap-3">
+                <span className="text-xl" aria-hidden>
+                  ⏰
+                </span>
+                <div>
+                  <p className="text-[11px] font-extrabold uppercase text-mang-brown-mid">
+                    {order.pickup.startsWith("Pre-order")
+                      ? "Pre-order"
+                      : order.fulfillment === "delivery"
+                        ? "Delivery window"
+                        : "Selected Schedule Window"}
+                  </p>
+                  <p className="font-bold text-mang-brown text-sm">
+                    {order.pickup}
+                  </p>
+                  <p className="text-xs italic text-mang-brown-mid">
+                    {order.fulfillment === "delivery"
+                      ? outlet.deliveryLocalNote ||
+                        outlet.deliveryNote ||
+                        outlet.pickupNote
+                      : outlet.pickupNote}
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
 
@@ -155,6 +242,14 @@ export default function ConfirmationPageClient({
               </span>
             </div>
           ))}
+          {typeof order.shipping === "number" && order.fulfillment === "delivery" ? (
+            <div className="flex justify-between gap-3 text-sm text-mang-brown">
+              <span>{outlet.deliveryLabel?.trim() || "NZ delivery"}</span>
+              <span className="font-bold shrink-0">
+                {order.shipping > 0 ? `$${order.shipping.toFixed(2)}` : "Free"}
+              </span>
+            </div>
+          ) : null}
           <div className="border-t border-dashed border-mang-brown/30 pt-3 flex justify-between items-end">
             <span className="menu-title-3d text-lg">Total</span>
             <div className="text-right">

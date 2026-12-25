@@ -9,15 +9,24 @@ import {
   getPackSize,
   normalizeCartItem,
 } from "@/lib/cart";
+import {
+  formatDeliveryAddress,
+  isFulfillmentMethod,
+  validateDeliveryAddress,
+} from "@/lib/delivery";
+import { isPaymentMethod } from "@/lib/payment";
 import { preorderLineName } from "@/lib/preorder";
 import {
   CartItem,
+  DeliveryAddress,
+  FulfillmentMethod,
   MilkType,
   OrderCustomer,
   OrderItemPayload,
   OrderLine,
   OrderRequest,
   OrderSummary,
+  PaymentMethod,
   Product,
 } from "@/types";
 
@@ -74,6 +83,29 @@ export function validateOrderRequest(body: unknown):
     return { ok: false, error: "Too many items in this order." };
   }
 
+  let payment: PaymentMethod | undefined;
+  if (raw.payment !== undefined && raw.payment !== null && raw.payment !== "") {
+    if (!isPaymentMethod(raw.payment)) {
+      return { ok: false, error: "Please choose how you want to pay." };
+    }
+    payment = raw.payment;
+  }
+
+  let fulfillment: FulfillmentMethod = "pickup";
+  if (raw.fulfillment !== undefined && raw.fulfillment !== null && raw.fulfillment !== "") {
+    if (!isFulfillmentMethod(raw.fulfillment)) {
+      return { ok: false, error: "Please choose pickup or delivery." };
+    }
+    fulfillment = raw.fulfillment;
+  }
+
+  let deliveryAddress: DeliveryAddress | undefined;
+  if (fulfillment === "delivery") {
+    const checked = validateDeliveryAddress(raw.deliveryAddress);
+    if (!checked.ok) return { ok: false, error: checked.error };
+    deliveryAddress = checked.data;
+  }
+
   const items: OrderItemPayload[] = [];
   for (const entry of itemsRaw) {
     if (!entry || typeof entry !== "object") {
@@ -118,13 +150,17 @@ export function validateOrderRequest(body: unknown):
   const customer: OrderCustomer = { name, email, phone };
   if (notes) customer.notes = notes;
 
-  return { ok: true, data: { customer, items } };
+  return {
+    ok: true,
+    data: { customer, items, payment, fulfillment, deliveryAddress },
+  };
 }
 
 export function buildOrderSummary(
   products: Product[],
   request: OrderRequest,
-  orderId: string
+  orderId: string,
+  options?: { shipping?: number }
 ): OrderSummary | { error: string } {
   const lines: OrderLine[] = [];
 
@@ -185,12 +221,21 @@ export function buildOrderSummary(
   }
 
   const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+  const fulfillment = request.fulfillment ?? "pickup";
+  const shipping =
+    fulfillment === "delivery"
+      ? Math.max(0, options?.shipping ?? 0)
+      : 0;
 
   return {
     orderId,
     customer: request.customer,
     lines,
     subtotal,
+    shipping,
+    total: subtotal + shipping,
+    fulfillment,
+    deliveryAddress: request.deliveryAddress,
     createdAt: new Date().toISOString(),
   };
 }
@@ -211,20 +256,36 @@ export function formatOrderEmailText(order: OrderSummary): string {
     ? `\nNotes:\n${order.customer.notes}\n`
     : "";
 
+  const shippingLine =
+    order.shipping > 0
+      ? `Shipping: $${order.shipping.toFixed(2)}`
+      : order.fulfillment === "delivery"
+        ? "Shipping: Free"
+        : null;
+  const addressLine =
+    order.fulfillment === "delivery" && order.deliveryAddress
+      ? `Deliver to: ${formatDeliveryAddress(order.deliveryAddress)}`
+      : null;
+
   return [
     `New Mang Crinkle order — ${order.orderId}`,
     "",
     `Name:  ${order.customer.name}`,
     `Email: ${order.customer.email}`,
     `Phone: ${order.customer.phone}`,
+    addressLine,
     notes,
     "Items:",
     lines,
     "",
     `Subtotal: $${order.subtotal.toFixed(2)}`,
+    shippingLine,
+    `Total: $${order.total.toFixed(2)}`,
     "",
     `Placed: ${new Date(order.createdAt).toLocaleString("en-NZ", { timeZone: "Pacific/Auckland" })}`,
-  ].join("\n");
+  ]
+    .filter((line) => line != null)
+    .join("\n");
 }
 
 export function formatOrderEmailHtml(order: OrderSummary): string {
@@ -251,6 +312,16 @@ export function formatOrderEmailHtml(order: OrderSummary): string {
   const notes = order.customer.notes
     ? `<p style="margin:16px 0;"><strong>Notes:</strong><br>${escapeHtml(order.customer.notes)}</p>`
     : "";
+  const address =
+    order.fulfillment === "delivery" && order.deliveryAddress
+      ? `<p><strong>Deliver to:</strong><br>${escapeHtml(formatDeliveryAddress(order.deliveryAddress))}</p>`
+      : "";
+  const shippingRow =
+    order.fulfillment === "delivery"
+      ? `<p style="text-align:right;margin:0;">Shipping: ${
+          order.shipping > 0 ? `$${order.shipping.toFixed(2)}` : "Free"
+        }</p>`
+      : "";
 
   return `<!DOCTYPE html>
 <html>
@@ -260,6 +331,7 @@ export function formatOrderEmailHtml(order: OrderSummary): string {
   <p><strong>Name:</strong> ${escapeHtml(order.customer.name)}<br>
   <strong>Email:</strong> ${escapeHtml(order.customer.email)}<br>
   <strong>Phone:</strong> ${escapeHtml(order.customer.phone)}</p>
+  ${address}
   ${notes}
   <table style="width:100%;border-collapse:collapse;margin:16px 0;">
     <thead>
@@ -271,7 +343,9 @@ export function formatOrderEmailHtml(order: OrderSummary): string {
     </thead>
     <tbody>${itemRows}</tbody>
   </table>
-  <p style="font-size:18px;font-weight:bold;text-align:right;">Subtotal: $${order.subtotal.toFixed(2)}</p>
+  <p style="text-align:right;margin:0;">Subtotal: $${order.subtotal.toFixed(2)}</p>
+  ${shippingRow}
+  <p style="font-size:18px;font-weight:bold;text-align:right;">Total: $${order.total.toFixed(2)}</p>
   <p style="color:#666;font-size:13px;">Placed ${new Date(order.createdAt).toLocaleString("en-NZ", { timeZone: "Pacific/Auckland" })}</p>
 </body>
 </html>`;
