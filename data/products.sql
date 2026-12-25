@@ -140,7 +140,7 @@ INSERT INTO products (id, name, description, price, image, category, tier, badge
 VALUES (
   'pack-3',
   '3 Pack Crinkles',
-  'Mix & match any flavours. Premium +$0.50, Signature +$1.00 per crinkle.',
+  'Mix & match any flavours. Crunch and non-OG flavours +$1.00 each.',
   13,
   '/images/placeholders/pack.svg',
   'crinkle-pack',
@@ -153,7 +153,7 @@ INSERT INTO products (id, name, description, price, image, category, tier, badge
 VALUES (
   'pack-6',
   '6 Pack Crinkles',
-  'Mix & match any flavours. Premium +$0.50, Signature +$1.00 per crinkle.',
+  'Mix & match any flavours. Crunch and non-OG flavours +$1.00 each.',
   25,
   '/images/placeholders/pack.svg',
   'crinkle-pack',
@@ -166,7 +166,7 @@ INSERT INTO products (id, name, description, price, image, category, tier, badge
 VALUES (
   'pack-12',
   '12 Pack Crinkles',
-  'Mix & match any flavours. Premium +$0.50, Signature +$1.00 per crinkle.',
+  'Mix & match any flavours. Crunch and non-OG flavours +$1.00 each.',
   48,
   '/images/placeholders/pack.svg',
   'crinkle-pack',

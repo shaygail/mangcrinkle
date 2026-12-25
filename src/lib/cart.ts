@@ -1,10 +1,10 @@
 import { CartItem, MilkType, Product } from "@/types";
-import { getProductById } from "@/data/products";
+import { getProductById, isOgBoxFlavour } from "@/data/products";
 import { namedPackCount } from "@/lib/images";
 
 export const ALT_MILK_PRICE = 1.0;
-export const PREMIUM_UPGRADE = 0.5;
-export const SIGNATURE_UPGRADE = 1.0;
+/** Extra per pack slot when the flavour is crunch / outside The OG Favourites. */
+export const NON_OG_UPGRADE = 1.0;
 
 export const milkOptions: { value: MilkType; label: string }[] = [
   { value: "whole", label: "Whole milk" },
@@ -38,9 +38,8 @@ export function getCrinkleUpgradeFee(
 ): number {
   const crinkle = getProductById(products, crinkleId);
   if (!crinkle) return 0;
-  if (crinkle.category === "crinkle-premium") return PREMIUM_UPGRADE;
-  if (crinkle.category === "crinkle-signature") return SIGNATURE_UPGRADE;
-  return 0;
+  if (isOgBoxFlavour(crinkle)) return 0;
+  return NON_OG_UPGRADE;
 }
 
 export function getDefaultPackSelections(pack: Product): string[] {
