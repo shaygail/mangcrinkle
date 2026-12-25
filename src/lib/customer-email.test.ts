@@ -42,6 +42,20 @@ test("bank details and the customer message go in the email", () => {
   assert.match(email, /Reference: MC-1042/);
 });
 
+test("card payments say the order is already paid", () => {
+  const copy = storefrontCopy({
+    bankAccountName: "Mang Crinkle",
+    bankAccountNumber: "01-1234-5678901-00",
+  });
+  const cardOrder: OrderSummary = {
+    ...order,
+    customer: { ...order.customer, notes: "Pickup: Tomorrow @ 10:00am · Card" },
+  };
+  const email = formatCustomerEmail(cardOrder, copy);
+  assert.match(email, /Paid by card/);
+  assert.equal(email.includes("01-1234-5678901-00"), false);
+});
+
 test("paying on pickup leaves the bank account out of the email", () => {
   const copy = storefrontCopy({
     bankAccountName: "Mang Crinkle",

@@ -9,6 +9,7 @@ import {
   getPackSize,
   normalizeCartItem,
 } from "@/lib/cart";
+import { isPaymentMethod } from "@/lib/payment";
 import { preorderLineName } from "@/lib/preorder";
 import {
   CartItem,
@@ -18,6 +19,7 @@ import {
   OrderLine,
   OrderRequest,
   OrderSummary,
+  PaymentMethod,
   Product,
 } from "@/types";
 
@@ -74,6 +76,14 @@ export function validateOrderRequest(body: unknown):
     return { ok: false, error: "Too many items in this order." };
   }
 
+  let payment: PaymentMethod | undefined;
+  if (raw.payment !== undefined && raw.payment !== null && raw.payment !== "") {
+    if (!isPaymentMethod(raw.payment)) {
+      return { ok: false, error: "Please choose how you want to pay." };
+    }
+    payment = raw.payment;
+  }
+
   const items: OrderItemPayload[] = [];
   for (const entry of itemsRaw) {
     if (!entry || typeof entry !== "object") {
@@ -118,7 +128,7 @@ export function validateOrderRequest(body: unknown):
   const customer: OrderCustomer = { name, email, phone };
   if (notes) customer.notes = notes;
 
-  return { ok: true, data: { customer, items } };
+  return { ok: true, data: { customer, items, payment } };
 }
 
 export function buildOrderSummary(

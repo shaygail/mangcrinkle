@@ -26,7 +26,7 @@ export const fallbackFaq: FaqPageContent = {
     {
       question: "How do I pay?",
       answer:
-        "Pay by bank transfer, or when you pick up. The site does not charge a card.",
+        "Pay by card, bank transfer, or when you pick up.",
     },
     {
       question: "What can I put in a box?",

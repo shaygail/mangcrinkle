@@ -20,6 +20,33 @@ function env() {
   return { url, anon };
 }
 
+/** Legacy service_role JWT or newer secret key (sb_secret_...). Never use the anon key. */
+function serviceRoleKey(): string | undefined {
+  return (
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    undefined
+  );
+}
+
+export function isServiceRoleConfigured(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && serviceRoleKey());
+}
+
+/** Server-only writes that must bypass RLS, such as Stripe checkout records. */
+export function createServiceClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = serviceRoleKey();
+  if (!url || !key) {
+    throw new Error(
+      "Supabase service role is not configured. Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY)."
+    );
+  }
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
 /** Public reads. Uses the anon key only. Draft rows are not granted to this client. */
 export function createPublicClient() {
   const { url, anon } = env();

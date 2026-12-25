@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Button from "@/components/Button";
+import { useCart } from "@/context/CartContext";
 import {
   loadOrderConfirm,
+  saveOrderConfirm,
   type OrderConfirmSession,
 } from "@/lib/order-session";
 import type { StorefrontCopy } from "@/data/storefront-copy";
@@ -15,15 +17,65 @@ import { bankDetailLines, hasBankDetails } from "@/lib/customer-email";
 export default function ConfirmationPageClient({
   copy,
   outlet,
+  sessionId,
 }: {
   copy: StorefrontCopy;
   outlet: StoreOutlet;
+  sessionId?: string;
 }) {
   const router = useRouter();
+  const { clearCart } = useCart();
   const [order, setOrder] = useState<OrderConfirmSession | null>(null);
   const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+
+    async function loadCardOrder(id: string) {
+      try {
+        const res = await fetch(
+          `/api/checkout/stripe/session?session_id=${encodeURIComponent(id)}`
+        );
+        const data = (await res.json()) as OrderConfirmSession & {
+          success?: boolean;
+          error?: string;
+        };
+        if (!res.ok || !data.success || !data.orderId) {
+          if (!cancelled) {
+            setError(data.error ?? "This card payment is not complete yet.");
+            setReady(true);
+          }
+          return;
+        }
+        const confirmed: OrderConfirmSession = {
+          orderId: data.orderId,
+          lines: data.lines,
+          subtotal: data.subtotal,
+          pickup: data.pickup,
+          payment: data.payment,
+        };
+        saveOrderConfirm(confirmed);
+        clearCart();
+        if (!cancelled) {
+          setOrder(confirmed);
+          setReady(true);
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Could not confirm this card payment. Please check your email.");
+          setReady(true);
+        }
+      }
+    }
+
+    if (sessionId) {
+      void loadCardOrder(sessionId);
+      return () => {
+        cancelled = true;
+      };
+    }
+
     const session = loadOrderConfirm();
     if (!session) {
       router.replace("/shop");
@@ -31,12 +83,22 @@ export default function ConfirmationPageClient({
     }
     setOrder(session);
     setReady(true);
-  }, [router]);
+  }, [clearCart, router, sessionId]);
 
-  if (!ready || !order) {
+  if (!ready) {
     return (
       <div className="bg-mang-cream-light min-h-[50vh] flex items-center justify-center">
         <p className="text-sm text-mang-brown-mid">Loading confirmation…</p>
+      </div>
+    );
+  }
+
+  if (!order) {
+    return (
+      <div className="bg-mang-cream-light min-h-[50vh] flex items-center justify-center px-6">
+        <p className="max-w-md text-center text-sm text-mang-brown">
+          {error ?? "Loading confirmation…"}
+        </p>
       </div>
     );
   }

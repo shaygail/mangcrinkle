@@ -18,9 +18,11 @@ import { bookableWindows } from "@/lib/shop-visibility";
 export default function CheckoutPageClient({
   copy,
   outlet,
+  cardEnabled = false,
 }: {
   copy: StorefrontCopy;
   outlet: StoreOutlet;
+  cardEnabled?: boolean;
 }) {
   const router = useRouter();
   const { items, hydrated } = useCart();
@@ -91,6 +93,7 @@ export default function CheckoutPageClient({
           submitLabel={copy.checkoutSubmitCta}
           outletName={outlet.name}
           outlet={outlet}
+          cardEnabled={cardEnabled}
         />
       </div>
     </div>

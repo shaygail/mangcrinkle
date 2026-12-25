@@ -9,6 +9,7 @@ import { OrderItemPayload } from "@/types";
 import Button from "@/components/Button";
 import PickupPlace from "@/components/PickupPlace";
 import type { StoreOutlet } from "@/data/store-outlet";
+import { paymentLabel, type PaymentMethod } from "@/lib/payment";
 
 export type CheckoutSuccessMeta = {
   lines: { name: string; qty: number; total: number }[];
@@ -25,9 +26,8 @@ interface CheckoutFormProps {
   submitLabel?: string;
   outletName?: string;
   outlet?: StoreOutlet;
+  cardEnabled?: boolean;
 }
-
-type PaymentMethod = "bank" | "cash";
 
 export default function CheckoutForm({
   onBack,
@@ -37,6 +37,7 @@ export default function CheckoutForm({
   submitLabel = "Place Order",
   outletName = "Auckland",
   outlet,
+  cardEnabled = false,
 }: CheckoutFormProps) {
   const { products } = useProducts();
   const { items, subtotal, clearCart } = useCart();
@@ -49,8 +50,7 @@ export default function CheckoutForm({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const paymentLabel =
-    payment === "bank" ? "Bank transfer" : "Upon pickup";
+  const selectedPaymentLabel = paymentLabel(payment);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -59,8 +59,8 @@ export default function CheckoutForm({
 
     const scheduleNote =
       scheduleKind === "preorder"
-        ? `${pickupSummary} · ${paymentLabel}`
-        : `Pickup: ${pickupSummary} · ${paymentLabel}`;
+        ? `${pickupSummary} · ${selectedPaymentLabel}`
+        : `Pickup: ${pickupSummary} · ${selectedPaymentLabel}`;
     const combinedNotes = [scheduleNote, notes.trim()].filter(Boolean).join("\n");
 
     const lines = items.map((item) => ({
@@ -76,6 +76,7 @@ export default function CheckoutForm({
         phone,
         notes: combinedNotes || undefined,
       },
+      payment,
       website,
       items: items.map(
         (item): OrderItemPayload => ({
@@ -91,6 +92,25 @@ export default function CheckoutForm({
     };
 
     try {
+      if (payment === "card") {
+        const res = await fetch("/api/checkout/stripe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json()) as {
+          success?: boolean;
+          url?: string;
+          error?: string;
+        };
+        if (!res.ok || !data.success || !data.url) {
+          setError(data.error ?? "Something went wrong. Please try again.");
+          return;
+        }
+        window.location.assign(data.url);
+        return;
+      }
+
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -112,7 +132,7 @@ export default function CheckoutForm({
         lines,
         subtotal,
         pickup: pickupSummary,
-        payment: paymentLabel,
+        payment: selectedPaymentLabel,
       });
       clearCart();
     } catch {
@@ -231,11 +251,23 @@ export default function CheckoutForm({
       <section className="space-y-3">
         <h3 className="menu-title-3d text-xl">3. Payment Preference</h3>
         <p className="text-xs text-mang-brown-mid -mt-1">
-          Pay by bank transfer, or when you pick up. Nothing else.
+          {cardEnabled
+            ? "Pay by card now, by bank transfer, or when you pick up."
+            : "Pay by bank transfer, or when you pick up."}
         </p>
         <div className="space-y-2">
           {(
             [
+              ...(cardEnabled
+                ? [
+                    {
+                      id: "card" as const,
+                      title: "Card",
+                      desc: "Pay now on the secure Stripe page.",
+                      icon: "💳",
+                    },
+                  ]
+                : []),
               {
                 id: "bank" as const,
                 title: "Bank transfer",
@@ -248,7 +280,7 @@ export default function CheckoutForm({
                 desc: "Pay when you collect your order.",
                 icon: "💵",
               },
-            ] as const
+            ]
           ).map((opt) => {
             const selected = payment === opt.id;
             return (
@@ -314,7 +346,9 @@ export default function CheckoutForm({
           ))}
         </ul>
         <div className="border-t border-dashed border-mang-brown/30 pt-3 flex justify-between items-center">
-          <span className="menu-title-3d text-lg">Due at pickup</span>
+          <span className="menu-title-3d text-lg">
+            {payment === "card" ? "Total" : "Due at pickup"}
+          </span>
           <span className="font-extrabold text-xl text-mang-brown">
             ${subtotal.toFixed(2)}
           </span>
@@ -334,8 +368,12 @@ export default function CheckoutForm({
           disabled={submitting}
         >
           {submitting
-            ? "Sending order…"
-            : `${submitLabel} • $${subtotal.toFixed(2)}`}
+            ? payment === "card"
+              ? "Opening card payment…"
+              : "Sending order…"
+            : payment === "card"
+              ? `Pay by card • $${subtotal.toFixed(2)}`
+              : `${submitLabel} • $${subtotal.toFixed(2)}`}
         </Button>
       </section>
 

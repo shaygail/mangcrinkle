@@ -50,6 +50,15 @@ ORDER_EMAIL_TO=
 ORDER_EMAIL_FROM=
 ```
 
+Card payments also need Stripe, the service role key, and the `stripe_checkouts` table from `supabase/migrations/0003_stripe_checkouts.sql`:
+
+```env
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+```
+
+Point a Stripe webhook at `/api/webhooks/stripe` for `checkout.session.completed`. For local testing, use the Stripe CLI: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
+
 ### 3. Run locally
 
 ```bash

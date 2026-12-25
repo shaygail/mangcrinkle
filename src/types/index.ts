@@ -89,9 +89,12 @@ export interface OrderItemPayload {
   preorderMonth?: string;
 }
 
+export type PaymentMethod = "bank" | "cash" | "card";
+
 export interface OrderRequest {
   customer: OrderCustomer;
   items: OrderItemPayload[];
+  payment?: PaymentMethod;
   /** Honeypot — must be empty */
   website?: string;
 }

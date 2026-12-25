@@ -22,6 +22,10 @@ export function isBankTransfer(notes?: string) {
   return /bank transfer/i.test(notes ?? "");
 }
 
+export function isCardPayment(notes?: string) {
+  return /(?:^|·\s*)card\b/i.test(notes ?? "") || /paid by card/i.test(notes ?? "");
+}
+
 export function fillCustomerEmail(template: string, order: OrderSummary) {
   const total = `$${order.subtotal.toFixed(2)}`;
   return template
@@ -53,6 +57,9 @@ export function formatCustomerEmail(order: OrderSummary, copy: StorefrontCopy) {
   parts.push(`Total: $${order.subtotal.toFixed(2)}`);
   const pickup = pickupFromNotes(order.customer.notes);
   if (pickup) parts.push(`Pickup: ${pickup}`);
+  if (isCardPayment(order.customer.notes)) {
+    parts.push("Paid by card.");
+  }
 
   if (isBankTransfer(order.customer.notes)) {
     const details = bankDetailLines(copy);

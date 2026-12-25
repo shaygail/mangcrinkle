@@ -30,7 +30,7 @@ export const fallbackStorefrontCopy: StorefrontCopy = {
   confirmationTitle: "Thank you",
   confirmationBody: "Your order has been received.",
   confirmationNext:
-    "Please keep your order number. If you are paying on pickup, please pay when you collect your order.",
+    "Please keep your order number. If you are paying on pickup, please pay when you collect your order. Card payments are taken when you place the order.",
   confirmationCta: "Back to the shop",
   bankAccountName: "",
   bankName: "",

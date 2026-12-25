@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import CheckoutPageClient from "@/components/cart/CheckoutPageClient";
 import { getStorefrontCopy, getStoreOutlet } from "@/lib/content/public";
+import { isCardCheckoutConfigured } from "@/lib/stripe-checkout";
 
 export const metadata: Metadata = {
   title: "Checkout | Mang Crinkle",
@@ -12,5 +13,13 @@ export default async function CheckoutPage() {
     getStorefrontCopy(),
     getStoreOutlet(),
   ]);
-  return <CheckoutPageClient copy={copy} outlet={outlet} />;
+  return (
+    <CheckoutPageClient
+      copy={copy}
+      outlet={outlet}
+      cardEnabled={
+        isCardCheckoutConfigured() || process.env.NODE_ENV === "development"
+      }
+    />
+  );
 }
