@@ -123,14 +123,21 @@ export default function CartPageClient({
       : 0;
   const estimatedTotal = subtotal + shipping;
 
+  const chosenFulfillment = offerDelivery ? fulfillment : "pickup";
+  const needsPickupWindow = chosenFulfillment === "pickup" && !preorderOnly;
+
   const goCheckout = () => {
-    if (!preorderOnly && !timesForDay.includes(pickupTime)) return;
+    if (needsPickupWindow && !timesForDay.includes(pickupTime)) return;
     savePickupSession({
       dayOffset: pickupDay,
       time: pickupTime,
-      summary: preorderOnly ? preorderSummary : buildPickupSummary(pickupDay, pickupTime),
+      summary: preorderOnly
+        ? preorderSummary
+        : chosenFulfillment === "delivery"
+          ? outlet.deliveryLabel?.trim() || "NZ delivery"
+          : buildPickupSummary(pickupDay, pickupTime),
       promo,
-      fulfillment: offerDelivery ? fulfillment : "pickup",
+      fulfillment: chosenFulfillment,
     });
     router.push("/checkout");
   };
@@ -434,14 +441,14 @@ export default function CartPageClient({
                 <p className="text-sm text-mang-brown">
                   {outlet.ordersPausedNote || "Orders are paused right now. Check back soon."}
                 </p>
-              ) : preorderOnly ? null : !scheduleOpen ? (
+              ) : fulfillment === "delivery" && !preorderOnly ? null : preorderOnly ? null : !scheduleOpen ? (
                 <p className="text-sm text-mang-brown">
                   No pickup times are open right now.
                 </p>
               ) : (
               <div className="space-y-2.5">
                 <p className="text-xs font-bold uppercase tracking-wide text-mang-brown-mid">
-                  {fulfillment === "delivery" ? "Delivery window" : "Pickup window"}
+                  Pickup window
                 </p>
                 <PickupCalendar
                   dayOffset={pickupDay}
@@ -453,7 +460,7 @@ export default function CartPageClient({
                   }}
                 />
                 <select
-                  aria-label={fulfillment === "delivery" ? "Delivery time" : "Pickup time"}
+                  aria-label="Pickup time"
                   value={pickupTime}
                   onChange={(e) => setPickupTime(e.target.value)}
                   className="min-h-11 w-full rounded-lg border-[1.5px] border-mang-brown bg-white px-3 text-sm font-bold text-mang-brown"
@@ -505,7 +512,7 @@ export default function CartPageClient({
                 onClick={goCheckout}
                 disabled={
                   outlet.ordersPaused ||
-                  (!preorderOnly && !timesForDay.includes(pickupTime))
+                  (needsPickupWindow && !timesForDay.includes(pickupTime))
                 }
               >
                 {confirmPickupLabel(copy.cartCheckoutCta)}

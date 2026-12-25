@@ -91,7 +91,7 @@ export default function CheckoutForm({
       scheduleKind === "preorder"
         ? pickupSummary
         : fulfillment === "delivery"
-          ? `Delivery: ${pickupSummary}`
+          ? "Delivery"
           : `Pickup: ${pickupSummary}`;
     const scheduleNote = `${schedulePrefix} · ${selectedPaymentLabel}`;
     const combinedNotes = [scheduleNote, notes.trim()].filter(Boolean).join("\n");
@@ -364,30 +364,28 @@ export default function CheckoutForm({
         </section>
       ) : null}
 
-      <section className="space-y-3">
-        <h3 className="menu-title-3d text-xl">
-          {fulfillment === "delivery" ? "3. Delivery window" : scheduleHeading}
-        </h3>
-        <div className="space-y-3">
-          {fulfillment === "pickup" ? (
-            outlet ? (
-              <PickupPlace outlet={outlet} />
-            ) : (
-              <p className="font-bold text-sm text-mang-brown">{outletName}</p>
-            )
-          ) : null}
-          <p className="text-sm text-mang-brown">
-            {scheduleKind === "preorder"
-              ? pickupSummary
-              : `Window: ${pickupSummary}`}
-          </p>
-        </div>
-      </section>
+      {fulfillment === "pickup" || scheduleKind === "preorder" ? (
+        <section className="space-y-3">
+          <h3 className="menu-title-3d text-xl">{scheduleHeading}</h3>
+          <div className="space-y-3">
+            {fulfillment === "pickup" ? (
+              outlet ? (
+                <PickupPlace outlet={outlet} />
+              ) : (
+                <p className="font-bold text-sm text-mang-brown">{outletName}</p>
+              )
+            ) : null}
+            <p className="text-sm text-mang-brown">
+              {scheduleKind === "preorder"
+                ? pickupSummary
+                : `Window: ${pickupSummary}`}
+            </p>
+          </div>
+        </section>
+      ) : null}
 
       <section className="space-y-3">
-        <h3 className="menu-title-3d text-xl">
-          {fulfillment === "delivery" ? "4. Payment Preference" : "3. Payment Preference"}
-        </h3>
+        <h3 className="menu-title-3d text-xl">3. Payment Preference</h3>
         <p className="text-xs text-mang-brown-mid -mt-1">
           {cardEnabled
             ? "Pay by card now, by bank transfer, or when you pick up."
@@ -467,9 +465,7 @@ export default function CheckoutForm({
       </section>
 
       <section className="bg-mang-cream border border-mang-brown/10 p-5 space-y-3 ">
-        <h3 className="menu-title-3d text-xl">
-          {fulfillment === "delivery" ? "5. Order Summary" : "4. Order Summary"}
-        </h3>
+        <h3 className="menu-title-3d text-xl">4. Order Summary</h3>
         <ul className="space-y-1.5 text-sm text-mang-brown">
           {items.map((item) => (
             <li

@@ -191,28 +191,32 @@ export default function ConfirmationPageClient({
                 )}
               </div>
             </div>
-            <div className="flex gap-3">
-              <span className="text-xl" aria-hidden>
-                ⏰
-              </span>
-              <div>
-                <p className="text-[11px] font-extrabold uppercase text-mang-brown-mid">
-                  {order.pickup.startsWith("Pre-order")
-                    ? "Pre-order"
-                    : order.fulfillment === "delivery"
-                      ? "Delivery window"
+            {order.fulfillment === "delivery" ? (
+              outlet.deliveryNote ? (
+                <p className="text-xs italic text-mang-brown-mid pl-8">
+                  {outlet.deliveryNote}
+                </p>
+              ) : null
+            ) : (
+              <div className="flex gap-3">
+                <span className="text-xl" aria-hidden>
+                  ⏰
+                </span>
+                <div>
+                  <p className="text-[11px] font-extrabold uppercase text-mang-brown-mid">
+                    {order.pickup.startsWith("Pre-order")
+                      ? "Pre-order"
                       : "Selected Schedule Window"}
-                </p>
-                <p className="font-bold text-mang-brown text-sm">
-                  {order.pickup}
-                </p>
-                <p className="text-xs italic text-mang-brown-mid">
-                  {order.fulfillment === "delivery"
-                    ? outlet.deliveryNote || outlet.pickupNote
-                    : outlet.pickupNote}
-                </p>
+                  </p>
+                  <p className="font-bold text-mang-brown text-sm">
+                    {order.pickup}
+                  </p>
+                  <p className="text-xs italic text-mang-brown-mid">
+                    {outlet.pickupNote}
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
 

@@ -43,6 +43,7 @@ export async function prepareOrder(
   const notes = validated.data.customer.notes ?? "";
   const openWindows = bookableWindows(outlet);
   const preorderOnly = validated.data.items.every((item) => item.preorderMonth);
+  const fulfillment = validated.data.fulfillment ?? "pickup";
   if (outlet.ordersPaused) {
     return {
       ok: false,
@@ -50,7 +51,15 @@ export async function prepareOrder(
       error: outlet.ordersPausedNote || "Orders are paused right now. Please try again later.",
     };
   }
+  if (fulfillment === "delivery" && !deliveryEnabled(outlet)) {
+    return {
+      ok: false,
+      status: 409,
+      error: "Delivery is not available right now. Please choose pickup.",
+    };
+  }
   if (
+    fulfillment === "pickup" &&
     !preorderOnly &&
     (openWindows.length === 0 || openWindows.every((window) => !notes.includes(window)))
   ) {
@@ -63,14 +72,6 @@ export async function prepareOrder(
 
   const payment =
     validated.data.payment ?? paymentFromNotes(notes) ?? "cash";
-  const fulfillment = validated.data.fulfillment ?? "pickup";
-  if (fulfillment === "delivery" && !deliveryEnabled(outlet)) {
-    return {
-      ok: false,
-      status: 409,
-      error: "Delivery is not available right now. Please choose pickup.",
-    };
-  }
 
   const orderId = generateOrderId();
   const built = buildOrderSummary(products, validated.data, orderId, {
