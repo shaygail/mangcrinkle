@@ -12,7 +12,6 @@ import {
   OrderItemPayload,
 } from "@/types";
 import Button from "@/components/Button";
-import NzAddressAutocomplete from "@/components/NzAddressAutocomplete";
 import PickupPlace from "@/components/PickupPlace";
 import type { StoreOutlet } from "@/data/store-outlet";
 import { paymentLabel, type PaymentMethod } from "@/lib/payment";
@@ -287,18 +286,20 @@ export default function CheckoutForm({
             {outlet?.deliveryNote ? (
               <p className="text-sm text-mang-brown-mid">{outlet.deliveryNote}</p>
             ) : null}
-            <NzAddressAutocomplete
-              value={line1}
-              required
-              className={fieldClass}
-              onChange={setLine1}
-              onAddressSelected={(address) => {
-                setLine1(address.line1);
-                setSuburb(address.suburb);
-                setCity(address.city);
-                setPostcode(address.postcode);
-              }}
-            />
+            <div>
+              <label htmlFor="checkout-line1" className={labelClass}>
+                Street address *
+              </label>
+              <input
+                id="checkout-line1"
+                type="text"
+                required
+                autoComplete="address-line1"
+                value={line1}
+                onChange={(e) => setLine1(e.target.value)}
+                className={fieldClass}
+              />
+            </div>
             <div>
               <label htmlFor="checkout-line2" className={labelClass}>
                 Apartment / unit{" "}
@@ -360,6 +361,7 @@ export default function CheckoutForm({
                 className={fieldClass}
               />
             </div>
+            <p className="text-xs text-mang-brown-mid">New Zealand only.</p>
           </div>
         </section>
       ) : null}

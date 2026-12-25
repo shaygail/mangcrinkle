@@ -308,29 +308,3 @@ textarea::placeholder {
     animation: none;
   }
 }
-
-/* Google Places dropdown on delivery checkout */
-.pac-container {
-  z-index: 10000 !important;
-  margin-top: 4px;
-  border: 1.5px solid #3d2418;
-  border-radius: 0.75rem;
-  box-shadow: 4px 4px 0 #3d2418;
-  font-family: inherit;
-}
-
-.pac-item {
-  cursor: pointer;
-  padding: 0.6rem 0.85rem;
-  color: #3d2418;
-}
-
-.pac-item:hover,
-.pac-item-selected {
-  background: #f5efe6;
-}
-
-.pac-item-query {
-  color: #3d2418;
-  font-weight: 700;
-}

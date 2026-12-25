@@ -59,14 +59,6 @@ STRIPE_WEBHOOK_SECRET=
 
 Point a Stripe webhook at `/api/webhooks/stripe` for `checkout.session.completed`. For local testing, use the Stripe CLI: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
 
-Optional NZ delivery address search:
-
-```env
-NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=
-```
-
-Enable **Maps JavaScript API** and **Places API** on that key, and restrict it to your site domains.
-
 ### 3. Run locally
 
 ```bash
