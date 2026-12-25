@@ -30,7 +30,7 @@ export default function FaqEditor({
         <input type="hidden" name="revision" value={revision} />
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-mang-brown-mid/70">
-            FAQ
+            Website pages · FAQ
           </p>
           <h1 className="mt-2 font-display text-[44px] leading-none tracking-wide">
             Edit the FAQ

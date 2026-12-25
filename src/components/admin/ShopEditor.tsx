@@ -28,9 +28,9 @@ export default function ShopEditor({
     <form action={action} className="mx-auto max-w-3xl space-y-6">
       <input type="hidden" name="revision" value={revision} />
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-mang-brown-mid/70">
-          Shop
-        </p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-mang-brown-mid/70">
+            Menu &amp; shop · Shop layout
+          </p>
         <h1 className="mt-2 font-display text-[44px] leading-none tracking-wide">
           Edit the shop
         </h1>

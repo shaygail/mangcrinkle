@@ -17,7 +17,14 @@ export default async function AdminDraftsPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="font-display text-[44px] leading-none tracking-wide">Drafts & history</h1>
+      <div>
+        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-mang-brown-mid/70">
+          Studio · Drafts &amp; history
+        </p>
+        <h1 className="mt-2 font-display text-[44px] leading-none tracking-wide">
+          Drafts &amp; history
+        </h1>
+      </div>
       <ul className="divide-y divide-mang-tan border border-mang-brown/20 bg-white">
         {products.map((product) => (
           <li key={product.id} className="flex items-center justify-between px-4 py-3">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { DashboardStats } from "@/lib/cms/dashboard";
+import { studioGroups } from "@/lib/cms/studio-sections";
 
 function StatCard({
   label,
@@ -40,6 +41,8 @@ export default function OverviewDashboard({ stats }: { stats: DashboardStats }) 
         ? "bg-[#1a120e] text-mang-cream"
         : "bg-mang-tan text-mang-brown-mid";
 
+  const guideGroups = studioGroups.filter((group) => group.id !== "studio");
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -51,8 +54,8 @@ export default function OverviewDashboard({ stats }: { stats: DashboardStats }) 
             Content studio
           </h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-mang-brown-mid">
-            Update products, homepage copy, and photos — then publish when you’re
-            ready. Drafts stay private until you say so.
+            Pick a category below for what you want to change. Save a draft anytime —
+            nothing goes live until you publish.
           </p>
         </div>
         <div
@@ -89,12 +92,55 @@ export default function OverviewDashboard({ stats }: { stats: DashboardStats }) 
         />
       </div>
 
+      <section className="space-y-4">
+        <div>
+          <h2 className="font-display text-[28px] tracking-wide text-mang-brown">
+            Where to update
+          </h2>
+          <p className="mt-1 text-[14px] text-mang-brown-mid">
+            Each card opens the right editor for that part of Mang Crinkle.
+          </p>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-3">
+          {guideGroups.map((group) => (
+            <div
+              key={group.id}
+              className="border border-mang-brown/20 bg-white p-5 shadow-[3px_3px_0_rgba(61,36,24,0.08)]"
+            >
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-mang-brown-mid/70">
+                {group.title}
+              </p>
+              <p className="mt-2 text-[13px] leading-relaxed text-mang-brown-mid">
+                {group.hint}
+              </p>
+              <ul className="mt-4 space-y-3">
+                {group.links.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="block border border-mang-brown/15 bg-mang-cream-light/70 px-3 py-3 transition-colors hover:border-mang-brown hover:bg-mang-orange-bright/40"
+                    >
+                      <span className="text-[13px] font-extrabold uppercase tracking-[0.14em] text-mang-brown">
+                        {link.label}
+                      </span>
+                      <span className="mt-1 block text-[13px] leading-snug text-mang-brown-mid">
+                        {link.blurb}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <section className="border border-mang-brown/20 bg-white p-5 shadow-[3px_3px_0_rgba(61,36,24,0.08)]">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-[28px] tracking-wide">
-            Recent drafts
-          </h2>
+              Recent drafts
+            </h2>
             <Link
               href="/admin/products"
               className="text-[12px] font-bold uppercase tracking-[0.16em] text-mang-brown-mid underline-offset-4 hover:underline"
@@ -107,7 +153,7 @@ export default function OverviewDashboard({ stats }: { stats: DashboardStats }) 
             <div className="mt-6 border border-dashed border-mang-brown/25 bg-mang-cream-light/60 px-4 py-8 text-center">
               <p className="text-[15px] text-mang-brown-mid">
                 {stats.databaseReady
-                  ? "Open Products & Packs to change prices, photos, and sold-out status."
+                  ? "Open Products to change prices, photos, and sold-out status."
                   : "Connect the CMS database to see live draft activity."}
               </p>
             </div>
@@ -150,10 +196,10 @@ export default function OverviewDashboard({ stats }: { stats: DashboardStats }) 
                 Edit products
               </Link>
               <Link
-                href="/admin/shop"
+                href="/admin/delivery"
                 className="border border-white/25 px-4 py-3 text-center text-[12px] font-extrabold uppercase tracking-[0.16em] text-mang-cream hover:bg-white/5"
               >
-                Edit shop
+                Delivery &amp; promos
               </Link>
               <Link
                 href="/admin/website"
@@ -176,7 +222,8 @@ export default function OverviewDashboard({ stats }: { stats: DashboardStats }) 
               Publishing tip
             </h2>
             <p className="mt-2 text-[14px] leading-relaxed text-mang-brown-mid">
-              Drafts stay in Supabase until you publish. Published products and homepage copy are what the shop shows.
+              Products, homepage, and delivery settings each publish on their own page.
+              Drafts stay private until you hit publish.
             </p>
           </div>
         </section>

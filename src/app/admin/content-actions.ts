@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { FaqItem } from "@/data/faq";
+import type { StoreOutlet } from "@/data/store-outlet";
 import { dollarsToCents } from "@/lib/supabase/menu";
 import { blankHomepage, getDraftWebsite } from "@/lib/supabase/catalog";
 import { clampPreorderMonths } from "@/lib/preorder";
@@ -564,44 +565,6 @@ export async function saveWebsiteAction(
     return { error: "Couldn’t save the website changes. Please try again." };
   }
 
-  const outletDraft = await getDraftWebsite("store_outlet");
-  const previousWindows =
-    (outletDraft?.draft_payload as { pickupWindows?: string[] } | null)?.pickupWindows ?? [];
-  const blockedWindows = formData
-    .getAll("blockedWindow")
-    .map(String)
-    .map((window) => window.trim())
-    .filter(Boolean);
-  const deliveryFeeRaw = String(formData.get("deliveryFee") ?? "").trim();
-  const deliveryFreeMinRaw = String(formData.get("deliveryFreeMin") ?? "").trim();
-  const deliveryFee = deliveryFeeRaw === "" ? 12 : Number(deliveryFeeRaw);
-  const deliveryFreeMin =
-    deliveryFreeMinRaw === "" ? 0 : Number(deliveryFreeMinRaw);
-  if (!Number.isFinite(deliveryFee) || deliveryFee < 0) {
-    return { error: "Delivery fee must be a number 0 or more." };
-  }
-  if (!Number.isFinite(deliveryFreeMin) || deliveryFreeMin < 0) {
-    return { error: "Free delivery minimum must be a number 0 or more." };
-  }
-  await saveDoc("store_outlet", {
-    name: String(formData.get("outletName") ?? "").trim(),
-    cartLabel: String(formData.get("outletName") ?? "").trim(),
-    hours: String(formData.get("outletHours") ?? "").trim(),
-    address: String(formData.get("outletAddress") ?? "").trim(),
-    pickupNote: String(formData.get("pickupNote") ?? "").trim(),
-    pickupWindows: previousWindows,
-    blockedWindows,
-    ordersPaused: formData.get("ordersPaused") === "on",
-    ordersPausedNote: String(formData.get("ordersPausedNote") ?? "").trim(),
-    deliveryEnabled: formData.get("deliveryEnabled") === "on",
-    deliveryFee,
-    deliveryFreeMin,
-    deliveryNote: String(formData.get("deliveryNote") ?? "").trim(),
-    deliveryLabel: String(formData.get("deliveryLabel") ?? "").trim() || "NZ delivery",
-    deliveryLocalWindows: formData.get("deliveryLocalWindows") === "on",
-    deliveryLocalAreas: String(formData.get("deliveryLocalAreas") ?? "").trim(),
-    deliveryLocalNote: String(formData.get("deliveryLocalNote") ?? "").trim(),
-  });
   const orderSteps = [];
   for (let index = 0; index < 12; index += 1) {
     if (!formData.has(`stepTitle:${index}`)) break;
@@ -614,23 +577,6 @@ export async function saveWebsiteAction(
     });
   }
   await saveDoc("order_steps", orderSteps);
-  const promos = [];
-  for (let index = 0; index < 24; index += 1) {
-    if (!formData.has(`promoCode:${index}`)) break;
-    const code = String(formData.get(`promoCode:${index}`) ?? "")
-      .trim()
-      .toUpperCase()
-      .replace(/\s+/g, "");
-    if (!code) continue;
-    const effectRaw = String(formData.get(`promoEffect:${index}`) ?? "note").trim();
-    promos.push({
-      code,
-      effect: effectRaw === "free_delivery" ? "free_delivery" : "note",
-      message: String(formData.get(`promoMessage:${index}`) ?? "").trim(),
-      enabled: formData.get(`promoEnabled:${index}`) === "on",
-    });
-  }
-  await saveDoc("promo_codes", promos);
   const copy = await getDraftWebsite("storefront_copy");
   await saveDoc("storefront_copy", {
     ...(copy?.draft_payload ?? {}),
@@ -650,6 +596,105 @@ export async function saveWebsiteAction(
 
   refreshSite();
   redirect(`/admin/website?${intent === "publish" ? "published=1" : "saved=1"}`);
+}
+
+export async function saveDeliveryAction(
+  _prev: EditorState,
+  formData: FormData
+): Promise<EditorState> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
+  const intent = String(formData.get("intent") ?? "draft");
+  const publish = intent === "publish";
+  const supabase = await createSessionClient();
+
+  async function saveDoc(key: string, payload: unknown, expected?: number) {
+    const row = expected == null ? await getDraftWebsite(key) : null;
+    const { error } = await supabase.rpc("save_website_content", {
+      doc_key: key,
+      payload,
+      expected_revision: expected ?? row?.revision ?? 0,
+      do_publish: publish,
+    });
+    return error;
+  }
+
+  const outletDraft = await getDraftWebsite("store_outlet");
+  const previous =
+    (outletDraft?.draft_payload as StoreOutlet | null | undefined) ?? {};
+  const previousWindows =
+    Array.isArray(previous.pickupWindows) && previous.pickupWindows.length > 0
+      ? previous.pickupWindows
+      : [];
+  const blockedWindows = formData
+    .getAll("blockedWindow")
+    .map(String)
+    .map((window) => window.trim())
+    .filter(Boolean);
+  const deliveryFeeRaw = String(formData.get("deliveryFee") ?? "").trim();
+  const deliveryFreeMinRaw = String(formData.get("deliveryFreeMin") ?? "").trim();
+  const deliveryFee = deliveryFeeRaw === "" ? 12 : Number(deliveryFeeRaw);
+  const deliveryFreeMin =
+    deliveryFreeMinRaw === "" ? 100 : Number(deliveryFreeMinRaw);
+  if (!Number.isFinite(deliveryFee) || deliveryFee < 0) {
+    return { error: "Delivery fee must be a number 0 or more." };
+  }
+  if (!Number.isFinite(deliveryFreeMin) || deliveryFreeMin < 0) {
+    return { error: "Free delivery minimum must be a number 0 or more." };
+  }
+
+  const outletError = await saveDoc(
+    "store_outlet",
+    {
+      ...previous,
+      name: String(formData.get("outletName") ?? "").trim(),
+      cartLabel: String(formData.get("outletName") ?? "").trim(),
+      hours: String(formData.get("outletHours") ?? "").trim(),
+      address: String(formData.get("outletAddress") ?? "").trim(),
+      pickupNote: String(formData.get("pickupNote") ?? "").trim(),
+      pickupWindows: previousWindows,
+      blockedWindows,
+      ordersPaused: formData.get("ordersPaused") === "on",
+      ordersPausedNote: String(formData.get("ordersPausedNote") ?? "").trim(),
+      deliveryEnabled: formData.get("deliveryEnabled") === "on",
+      deliveryFee,
+      deliveryFreeMin,
+      deliveryNote: String(formData.get("deliveryNote") ?? "").trim(),
+      deliveryLabel: String(formData.get("deliveryLabel") ?? "").trim() || "NZ delivery",
+      deliveryLocalWindows: formData.get("deliveryLocalWindows") === "on",
+      deliveryLocalAreas: String(formData.get("deliveryLocalAreas") ?? "").trim(),
+      deliveryLocalNote: String(formData.get("deliveryLocalNote") ?? "").trim(),
+    },
+    Number(formData.get("revision") ?? 0)
+  );
+  if (outletError) {
+    if (outletError.message.includes("revision conflict")) {
+      return { error: "Someone else saved delivery settings. Reload, then try again." };
+    }
+    return { error: "Couldn’t save delivery settings. Please try again." };
+  }
+
+  const promos = [];
+  for (let index = 0; index < 24; index += 1) {
+    if (!formData.has(`promoCode:${index}`)) break;
+    const code = String(formData.get(`promoCode:${index}`) ?? "")
+      .trim()
+      .toUpperCase()
+      .replace(/\s+/g, "");
+    if (!code) continue;
+    const effectRaw = String(formData.get(`promoEffect:${index}`) ?? "note").trim();
+    promos.push({
+      code,
+      effect: effectRaw === "free_delivery" ? "free_delivery" : "note",
+      message: String(formData.get(`promoMessage:${index}`) ?? "").trim(),
+      enabled: formData.get(`promoEnabled:${index}`) === "on",
+    });
+  }
+  await saveDoc("promo_codes", promos);
+
+  refreshSite();
+  redirect(`/admin/delivery?${intent === "publish" ? "published=1" : "saved=1"}`);
 }
 
 export async function saveShopAction(
@@ -945,13 +990,14 @@ export async function deleteWebsiteItemAction(formData: FormData): Promise<void>
         : kind === "promo"
           ? "promo_codes"
           : "";
+  const deletePath = kind === "promo" ? "/admin/delivery" : "/admin/website";
   if (!key || !Number.isInteger(index) || index < 0) {
-    redirect("/admin/website?error=delete");
+    redirect(`${deletePath}?error=delete`);
   }
 
   const row = await getDraftWebsite(key);
   const list = Array.isArray(row?.draft_payload) ? [...row.draft_payload] : [];
-  if (!row || index >= list.length) redirect("/admin/website?error=delete");
+  if (!row || index >= list.length) redirect(`${deletePath}?error=delete`);
   list.splice(index, 1);
 
   const supabase = await createSessionClient();
@@ -961,10 +1007,10 @@ export async function deleteWebsiteItemAction(formData: FormData): Promise<void>
     expected_revision: row.revision ?? 0,
     do_publish: row.status === "published",
   });
-  if (error) redirect("/admin/website?error=delete");
+  if (error) redirect(`${deletePath}?error=delete`);
 
   refreshSite();
-  redirect("/admin/website?deleted=1");
+  redirect(`${deletePath}?deleted=1`);
 }
 
 export async function deleteMediaAction(formData: FormData): Promise<void> {

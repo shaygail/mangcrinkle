@@ -13,7 +13,7 @@ export default function AdminShell({
   return (
     <div className="min-h-screen bg-mang-cream-light text-mang-brown">
       <div className="mx-auto flex min-h-screen max-w-[1400px]">
-        <aside className="hidden w-[240px] shrink-0 flex-col border-r border-mang-brown/20 bg-[#1a120e] text-mang-cream md:flex">
+        <aside className="hidden w-[260px] shrink-0 flex-col border-r border-mang-brown/20 bg-[#1a120e] text-mang-cream md:flex">
           <div className="border-b border-white/10 px-5 py-6">
             <p className="font-display text-[28px] leading-none tracking-wide text-mang-orange-bright">
               MANG CRINKLE

@@ -10,7 +10,12 @@ export default async function AdminSettingsPage() {
 
   return (
     <div className="max-w-xl space-y-4">
-      <h1 className="font-display text-[44px] leading-none tracking-wide">Settings</h1>
+      <div>
+        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-mang-brown-mid/70">
+          Studio · Settings
+        </p>
+        <h1 className="mt-2 font-display text-[44px] leading-none tracking-wide">Settings</h1>
+      </div>
       <dl className="divide-y divide-mang-tan border border-mang-brown/20 bg-white">
         <Row label="Database" value={isSupabaseConfigured() ? "Supabase connected" : "Not configured"} />
         <Row label="Signed in" value={session?.email ?? "No"} />

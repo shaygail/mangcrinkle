@@ -29,7 +29,7 @@ export default async function AdminMediaPage({
     <div className="space-y-6">
       <div>
         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-mang-brown-mid/70">
-          Library
+          Website pages · Media library
         </p>
         <h1 className="mt-2 font-display text-[44px] leading-none tracking-wide">Media</h1>
       </div>

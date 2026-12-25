@@ -56,7 +56,7 @@ export default function ProductManager({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-mang-brown-mid/70">
-            Shop database
+            Menu &amp; shop · Products
           </p>
           {embedded ? (
             <h2 className="mt-2 font-display text-[36px] leading-none tracking-wide text-mang-brown">

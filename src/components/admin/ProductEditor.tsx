@@ -55,7 +55,7 @@ export default function ProductEditor({
     <form action={action} className="mx-auto max-w-3xl space-y-6">
       <div>
         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-mang-brown-mid/70">
-          {isNew ? "New item" : "Edit item"}
+          Menu &amp; shop · {isNew ? "New product" : "Edit product"}
         </p>
         <h1 className="mt-2 font-display text-[44px] leading-none tracking-wide">
           {product?.name ?? "Add to the shop"}
