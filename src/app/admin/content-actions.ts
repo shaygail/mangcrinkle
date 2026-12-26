@@ -622,7 +622,8 @@ export async function saveDeliveryAction(
 
   const outletDraft = await getDraftWebsite("store_outlet");
   const previous =
-    (outletDraft?.draft_payload as StoreOutlet | null | undefined) ?? {};
+    (outletDraft?.draft_payload as unknown as Partial<StoreOutlet> | null | undefined) ??
+    {};
   const previousWindows =
     Array.isArray(previous.pickupWindows) && previous.pickupWindows.length > 0
       ? previous.pickupWindows

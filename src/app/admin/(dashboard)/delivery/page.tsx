@@ -36,11 +36,14 @@ export default async function AdminDeliveryPage({
     <DeliveryEditor
       notice={notice}
       revision={outletRow?.revision ?? 0}
-      outlet={(outletRow?.draft_payload as StoreOutlet | undefined) ?? fallbackStoreOutlet}
+      outlet={
+        (outletRow?.draft_payload as unknown as StoreOutlet | undefined) ??
+        fallbackStoreOutlet
+      }
       promoCodes={
         promosRow?.draft_payload == null
           ? promoCodes(null)
-          : promoCodes(promosRow.draft_payload as PromoCode[])
+          : promoCodes(promosRow.draft_payload as unknown as PromoCode[])
       }
     />
   );

@@ -84,7 +84,7 @@ test("the old confirmation heading is replaced with thank you", () => {
 });
 
 test("local delivery emails include the drop-off window", () => {
-  const copy = storefrontCopy();
+  const copy = storefrontCopy({});
   const deliveryOrder: OrderSummary = {
     ...order,
     fulfillment: "delivery",

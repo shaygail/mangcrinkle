@@ -32,25 +32,25 @@ export function promoCodes(
   value: PromoCode[] | null | undefined
 ): PromoCode[] {
   if (value == null || !Array.isArray(value)) return fallbackPromoCodes;
-  return value
-    .map((entry) => {
-      const code = normalizePromoCode(String(entry?.code ?? ""));
-      const effect: PromoEffect =
-        entry?.effect === "free_delivery" ? "free_delivery" : "note";
-      const message = String(entry?.message ?? "").trim();
-      if (!code) return null;
-      return {
-        code,
-        effect,
-        message:
-          message ||
-          (effect === "free_delivery"
-            ? "Free NZ delivery applied to this order."
-            : "Promo noted — we'll confirm any discount when arranging your order."),
-        enabled: entry?.enabled !== false,
-      } satisfies PromoCode;
-    })
-    .filter((entry): entry is PromoCode => entry != null);
+  const cleaned: PromoCode[] = [];
+  for (const entry of value) {
+    const code = normalizePromoCode(String(entry?.code ?? ""));
+    if (!code) continue;
+    const effect: PromoEffect =
+      entry?.effect === "free_delivery" ? "free_delivery" : "note";
+    const message = String(entry?.message ?? "").trim();
+    cleaned.push({
+      code,
+      effect,
+      message:
+        message ||
+        (effect === "free_delivery"
+          ? "Free NZ delivery applied to this order."
+          : "Promo noted — we'll confirm any discount when arranging your order."),
+      enabled: entry?.enabled !== false,
+    });
+  }
+  return cleaned;
 }
 
 export function findPromo(
